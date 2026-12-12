@@ -71,3 +71,16 @@ UTIL/inline_phot_preproc/bldrun.log
 bldit_project.csh
 
 
+
+# Core dump files
+core
+core.[0-9]*
+
+# Conda installers
+Miniconda3-*.sh
+Anaconda3-*.sh
+
+# Crash and temporary files
+*.stackdump
+*.tmp
+*.log

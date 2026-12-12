@@ -1,0 +1,173 @@
+Compiler is set to intel
+    Model repository base path: /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys
+                  library path: /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/lib/x86_64/intel
+REPOROOT set to:/rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/PREP/icon/src
+
+Model set to ICON_v54.exe
+Repository set to /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/PREP/icon/src
+LIB_BASE set to /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/lib/x86_64/intel
+LIB_1 set to ioapi/lib
+LIB_2 set to ioapi/include_files
+LIB_4 set to ioapi/lib
+CPP_FLAGS set to 
+F_COMPILER set to mpiifort
+FSTD set to -O3 -fno-alias -mp1 -fp-model source -ftz -simd -align all -march=core-avx2 -vec-guard-write -unroll-aggressive
+DBG set to -O0 -g -check bounds -check uninit -fpe0 -fno-alias -ftrapuv -traceback
+f_flags set to -fixed -132
+f90_flags set to -free
+LINK_FLAGS set to 
+IOAPI set to -lioapi
+NETCDF set to -lnetcdff -lnetcdf -lcurl
+NETCDFF set to-lnetcdff
+
+**Warning** LINKER not defined, using [F_COMPILER]
+
+**Warning** CPP not defined, using [F_COMPILER]
+
+
+Building file list for module common
+  file /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/PREP/icon/src/common/findex.F added to make list
+  file /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/PREP/icon/src/common/HGRD_DEFN.F added to make list
+  file /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/PREP/icon/src/common/icon.F added to make list
+  file /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/PREP/icon/src/common/IC_PARMS.F added to make list
+  file /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/PREP/icon/src/common/lat_lon.F added to make list
+  file /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/PREP/icon/src/common/lr_interp.F added to make list
+  file /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/PREP/icon/src/common/opn_ic_file.F added to make list
+  file /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/PREP/icon/src/common/VGRD_DEFN.F added to make list
+
+
+Building file list for module m3conc
+  file /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/PREP/icon/src/m3conc/m3_ck_ctmmet.F added to make list
+  file /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/PREP/icon/src/m3conc/m3_ck_ctms.F added to make list
+  file /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/PREP/icon/src/m3conc/m3_ck_icmet.F added to make list
+  file /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/PREP/icon/src/m3conc/m3_driver.F added to make list
+  file /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/PREP/icon/src/m3conc/m3_driver.F.orig added to make list
+  file /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/PREP/icon/src/m3conc/m3_icout.F added to make list
+  file /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/PREP/icon/src/m3conc/m3_vinterp.F added to make list
+
+
+Building file list for module profile
+  file /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/PREP/icon/src/profile/avprofile_cb6r3m_ae7_kmtbr_hemi2016_v53beta2_m3dry_col051_row068.csv added to make list
+  file /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/PREP/icon/src/profile/avprofile_racm_ae6_aq_derived_from_cb6r3m_ae7_kmtbr_hemi2016_v53beta2_m3dry_col051_row068.csv added to make list
+  file /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/PREP/icon/src/profile/avprofile_saprc07tc_ae6_aq_derived_from_cb6r3m_ae7_kmtbr_hemi2016_v53beta2_m3dry_col051_row068.csv added to make list
+  file /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/PREP/icon/src/profile/avprofile_saprc07tic_ae7i_aq_derived_from_cb6r3m_ae7_kmtbr_hemi2016_v53beta2_m3dry_col051_row068.csv added to make list
+  file /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/PREP/icon/src/profile/legacy_PM_toxics_profile.csv added to make list
+  file /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/PREP/icon/src/profile/prof_driver.F added to make list
+  file /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/PREP/icon/src/profile/prof_icout.F added to make list
+  file /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/PREP/icon/src/profile/prof_vinterp.F added to make list
+
+Determining global module files
+  file HGRD_DEFN.F determined to be global
+  file IC_PARMS.F determined to be global
+  file VGRD_DEFN.F determined to be global
+
+Generating Makefile
+
+  Compilers defined
+  CPP Flags defined
+  Libraries defined
+  Includes defined
+  Objects defined
+  Make rules defined
+  
+  
+ file,nfields-1 HGRD_DEFN.F            2
+ modName                    2 M3UTILIO  -------------
+  
+ file,nfields-1 icon.F            5
+ modName,modFile            2 HGRD_DEFN HGRD_DEFN.F
+ modName,modFile            3 VGRD_DEFN VGRD_DEFN.F
+ modName                    4 M3UTILIO  -------------
+ modName,modFile            5 IC_PARMS IC_PARMS.F
+  
+  
+ file,nfields-1 lat_lon.F            2
+ modName                    2 M3UTILIO  -------------
+  
+ file,nfields-1 lr_interp.F            2
+ modName                    2 M3UTILIO  -------------
+  
+ file,nfields-1 opn_ic_file.F            5
+ modName,modFile            2 HGRD_DEFN HGRD_DEFN.F
+ modName,modFile            3 VGRD_DEFN VGRD_DEFN.F
+ modName                    4 M3UTILIO  -------------
+ modName,modFile            5 IC_PARMS IC_PARMS.F
+  
+ file,nfields-1 VGRD_DEFN.F            2
+ modName                    2 M3UTILIO  -------------
+  
+ file,nfields-1 m3_ck_ctmmet.F            3
+ modName                    2 M3UTILIO  -------------
+ modName,modFile            3 IC_PARMS IC_PARMS.F
+  
+ file,nfields-1 m3_ck_ctms.F            3
+ modName                    2 M3UTILIO  -------------
+ modName,modFile            3 IC_PARMS IC_PARMS.F
+  
+ file,nfields-1 m3_ck_icmet.F            5
+ modName,modFile            2 HGRD_DEFN HGRD_DEFN.F
+ modName,modFile            3 VGRD_DEFN VGRD_DEFN.F
+ modName                    4 M3UTILIO  -------------
+ modName,modFile            5 IC_PARMS IC_PARMS.F
+  
+ file,nfields-1 m3_driver.F            5
+ modName,modFile            2 HGRD_DEFN HGRD_DEFN.F
+ modName,modFile            3 VGRD_DEFN VGRD_DEFN.F
+ modName                    4 M3UTILIO  -------------
+ modName,modFile            5 IC_PARMS IC_PARMS.F
+  
+  
+ file,nfields-1 m3_icout.F            5
+ modName,modFile            2 HGRD_DEFN HGRD_DEFN.F
+ modName,modFile            3 VGRD_DEFN VGRD_DEFN.F
+ modName                    4 M3UTILIO  -------------
+ modName,modFile            5 IC_PARMS IC_PARMS.F
+  
+ file,nfields-1 m3_vinterp.F            5
+ modName,modFile            2 HGRD_DEFN HGRD_DEFN.F
+ modName,modFile            3 VGRD_DEFN VGRD_DEFN.F
+ modName                    4 M3UTILIO  -------------
+ modName,modFile            5 IC_PARMS IC_PARMS.F
+  
+  
+  
+  
+  
+  
+ file,nfields-1 prof_driver.F            3
+ modName                    2 M3UTILIO  -------------
+ modName,modFile            3 IC_PARMS IC_PARMS.F
+  
+ file,nfields-1 prof_icout.F            5
+ modName,modFile            2 HGRD_DEFN HGRD_DEFN.F
+ modName,modFile            3 VGRD_DEFN VGRD_DEFN.F
+ modName                    4 M3UTILIO  -------------
+ modName,modFile            5 IC_PARMS IC_PARMS.F
+  
+ file,nfields-1 prof_vinterp.F            5
+ modName,modFile            2 HGRD_DEFN HGRD_DEFN.F
+ modName,modFile            3 VGRD_DEFN VGRD_DEFN.F
+ modName                    4 M3UTILIO  -------------
+ modName,modFile            5 IC_PARMS IC_PARMS.F
+  USE/MODULE dependencies defined
+
+Makefile generated
+mpiifort -c -fixed -132 -O3 -fno-alias -mp1 -fp-model source -ftz -simd -align all -march=core-avx2 -vec-guard-write -unroll-aggressive -I /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/lib/x86_64/intel/ioapi/lib -I /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/lib/x86_64/intel/ioapi/include_files   HGRD_DEFN.F
+mpiifort -c -fixed -132 -O3 -fno-alias -mp1 -fp-model source -ftz -simd -align all -march=core-avx2 -vec-guard-write -unroll-aggressive -I /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/lib/x86_64/intel/ioapi/lib -I /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/lib/x86_64/intel/ioapi/include_files   IC_PARMS.F
+mpiifort -c -fixed -132 -O3 -fno-alias -mp1 -fp-model source -ftz -simd -align all -march=core-avx2 -vec-guard-write -unroll-aggressive -I /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/lib/x86_64/intel/ioapi/lib -I /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/lib/x86_64/intel/ioapi/include_files   VGRD_DEFN.F
+mpiifort -c -fixed -132 -O3 -fno-alias -mp1 -fp-model source -ftz -simd -align all -march=core-avx2 -vec-guard-write -unroll-aggressive -I /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/lib/x86_64/intel/ioapi/lib -I /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/lib/x86_64/intel/ioapi/include_files   findex.F
+mpiifort -c -fixed -132 -O3 -fno-alias -mp1 -fp-model source -ftz -simd -align all -march=core-avx2 -vec-guard-write -unroll-aggressive -I /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/lib/x86_64/intel/ioapi/lib -I /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/lib/x86_64/intel/ioapi/include_files   icon.F
+mpiifort -c -fixed -132 -O3 -fno-alias -mp1 -fp-model source -ftz -simd -align all -march=core-avx2 -vec-guard-write -unroll-aggressive -I /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/lib/x86_64/intel/ioapi/lib -I /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/lib/x86_64/intel/ioapi/include_files   lat_lon.F
+mpiifort -c -fixed -132 -O3 -fno-alias -mp1 -fp-model source -ftz -simd -align all -march=core-avx2 -vec-guard-write -unroll-aggressive -I /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/lib/x86_64/intel/ioapi/lib -I /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/lib/x86_64/intel/ioapi/include_files   lr_interp.F
+mpiifort -c -fixed -132 -O3 -fno-alias -mp1 -fp-model source -ftz -simd -align all -march=core-avx2 -vec-guard-write -unroll-aggressive -I /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/lib/x86_64/intel/ioapi/lib -I /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/lib/x86_64/intel/ioapi/include_files   opn_ic_file.F
+mpiifort -c -fixed -132 -O3 -fno-alias -mp1 -fp-model source -ftz -simd -align all -march=core-avx2 -vec-guard-write -unroll-aggressive -I /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/lib/x86_64/intel/ioapi/lib -I /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/lib/x86_64/intel/ioapi/include_files   m3_ck_ctmmet.F
+mpiifort -c -fixed -132 -O3 -fno-alias -mp1 -fp-model source -ftz -simd -align all -march=core-avx2 -vec-guard-write -unroll-aggressive -I /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/lib/x86_64/intel/ioapi/lib -I /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/lib/x86_64/intel/ioapi/include_files   m3_ck_ctms.F
+mpiifort -c -fixed -132 -O3 -fno-alias -mp1 -fp-model source -ftz -simd -align all -march=core-avx2 -vec-guard-write -unroll-aggressive -I /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/lib/x86_64/intel/ioapi/lib -I /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/lib/x86_64/intel/ioapi/include_files   m3_ck_icmet.F
+mpiifort -c -fixed -132 -O3 -fno-alias -mp1 -fp-model source -ftz -simd -align all -march=core-avx2 -vec-guard-write -unroll-aggressive -I /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/lib/x86_64/intel/ioapi/lib -I /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/lib/x86_64/intel/ioapi/include_files   m3_driver.F
+mpiifort -c -fixed -132 -O3 -fno-alias -mp1 -fp-model source -ftz -simd -align all -march=core-avx2 -vec-guard-write -unroll-aggressive -I /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/lib/x86_64/intel/ioapi/lib -I /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/lib/x86_64/intel/ioapi/include_files   m3_icout.F
+mpiifort -c -fixed -132 -O3 -fno-alias -mp1 -fp-model source -ftz -simd -align all -march=core-avx2 -vec-guard-write -unroll-aggressive -I /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/lib/x86_64/intel/ioapi/lib -I /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/lib/x86_64/intel/ioapi/include_files   m3_vinterp.F
+mpiifort -c -fixed -132 -O3 -fno-alias -mp1 -fp-model source -ftz -simd -align all -march=core-avx2 -vec-guard-write -unroll-aggressive -I /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/lib/x86_64/intel/ioapi/lib -I /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/lib/x86_64/intel/ioapi/include_files   prof_driver.F
+mpiifort -c -fixed -132 -O3 -fno-alias -mp1 -fp-model source -ftz -simd -align all -march=core-avx2 -vec-guard-write -unroll-aggressive -I /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/lib/x86_64/intel/ioapi/lib -I /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/lib/x86_64/intel/ioapi/include_files   prof_icout.F
+mpiifort -c -fixed -132 -O3 -fno-alias -mp1 -fp-model source -ftz -simd -align all -march=core-avx2 -vec-guard-write -unroll-aggressive -I /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/lib/x86_64/intel/ioapi/lib -I /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/lib/x86_64/intel/ioapi/include_files   prof_vinterp.F
+mpiifort  HGRD_DEFN.o IC_PARMS.o VGRD_DEFN.o findex.o icon.o lat_lon.o lr_interp.o opn_ic_file.o m3_ck_ctmmet.o m3_ck_ctms.o m3_ck_icmet.o m3_driver.o m3_icout.o m3_vinterp.o prof_driver.o prof_icout.o prof_vinterp.o -L/rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/lib/x86_64/intel/ioapi/lib -lioapi -L/rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/lib/x86_64/intel/netcdff/lib -lnetcdff -L/rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/lib/x86_64/intel/netcdf/lib -lnetcdff -lnetcdf -lcurl -o ICON_v54.exe
+   >>> previous ICON_v54.cfg exists, re-naming to ICON_v54.cfg.old <<<

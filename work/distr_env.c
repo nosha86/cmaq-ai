@@ -1,0 +1,1 @@
+../subsys/CCTM/scripts/BLD_CCTM_v54_ISAM_intel/distr_env.c

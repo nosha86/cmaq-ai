@@ -1,0 +1,11 @@
+#!/bin/sh
+#PBS -lwalltime=240:00:00
+#PBS -lselect=2:ncpus=64:mpiprocs=64:mem=500gb
+
+source /etc/profile.d/modules.sh
+module load netCDF/4.9.2-iimpi-2023a
+module load netCDF-Fortran/4.6.1-iimpi-2023a
+
+cd /gpfs/shared/nosha/defra/cmaq/v5.4_aaaaaaaaaa.bbbbbbbbbb
+
+./superrun.csh

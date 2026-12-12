@@ -1,0 +1,125 @@
+#!/bin/csh -f
+
+# ======================= BCONv5.3 Run Script ======================== 
+# Usage: run.bcon.csh >&! bcon_v53.log &                                
+#
+# To report problems or request help with this script/program:        
+#             http://www.cmascenter.org
+# ==================================================================== 
+
+# ==================================================================
+#> Runtime Environment Options
+# ==================================================================
+
+#> Choose compiler and set up CMAQ environment with correct 
+#> libraries using config.cmaq. Options: intel | gcc | pgi
+ setenv compiler intel 
+
+#> Source the config_cmaq file to set the run environment
+ cd  ../
+ source ./config_cmaq.csh $compiler
+ cd -
+
+#> Check that CMAQ_DATA is set:
+ if ( ! -e $CMAQ_DATA ) then
+    echo "   $CMAQ_DATA path does not exist"
+    exit 1
+ endif
+ echo " "; echo " Input data path, CMAQ_DATA set to $CMAQ_DATA"; echo " "
+
+#> Set General Parameters for Configuring the Simulation
+ set VRSN     = v531                     #> Code Version
+ set APPL     = humphrey               #> Application Name
+ set BCTYPE   = aaaaaaaaaa                  #> Boundary condition type [profile|regrid]
+
+#> Set the build directory:
+ set BLD      = ${CMAQ_HOME}/work/
+ set EXEC     = BCON_${VRSN}.exe  
+ cat $BLD/BCON_${VRSN}.cfg; echo " "; set echo
+
+#> Horizontal grid definition 
+ setenv GRID_NAME hhhhhhhhhh               #> check GRIDDESC file for GRID_NAME options
+#setenv GRIDDESC $CMAQ_DATA/$APPL/met/mcip/GRIDDESC #> grid description file 
+ setenv GRIDDESC $CMAQ_DATA/in/met/hhhhhhhhhh/bbbbbbbbbb/GRIDDESC
+ setenv IOAPI_ISPH 20                     #> GCTP spheroid, use 20 for WRF-based modeling
+
+#> I/O Controls
+ setenv IOAPI_LOG_WRITE T     #> turn on excess WRITE3 logging [ options: T | F ]
+ setenv IOAPI_OFFSET_64 YES   #> support large timestep records (>2GB/timestep record) [ options: YES | NO ]
+ setenv EXECUTION_ID $EXEC    #> define the model execution id
+
+# =====================================================================
+#> BCON Configuration Options
+#
+# BCON can be run in one of two modes:                                     
+#     1) regrids CMAQ CTM concentration files (BC type = regrid)     
+#     2) use default profile inputs (BC type = profile)
+# =====================================================================
+
+ setenv BCON_TYPE ` echo $BCTYPE | tr "[A-Z]" "[a-z]" `
+
+# =====================================================================
+#> Input/Output Directories
+# =====================================================================
+
+ set OUTDIR   =  $CMAQ_DATA/out/hhhhhhhhhh/bcon/bbbbbbbbbb      #> output file directory
+
+# =====================================================================
+#> Input Files
+#  
+#  Regrid mode (BC = regrid) (includes nested domains, windowed domains,
+#                             or general regridded domains)
+#     CTM_CONC_1 = the CTM concentration file for the coarse domain          
+#     MET_CRO_3D_CRS = the MET_CRO_3D met file for the coarse domain
+#     MET_BDY_3D_FIN = the MET_BDY_3D met file for the target nested domain
+#                                                                            
+#  Profile mode (BC type = profile)
+#     BC_PROFILE = static/default BC profiles 
+#     MET_BDY_3D_FIN = the MET_BDY_3D met file for the target domain 
+#
+# NOTE: SDATE (yyyyddd), STIME (hhmmss) and RUNLEN (hhmmss) are only 
+#       relevant to the regrid mode and if they are not set,  
+#       these variables will be set from the input MET_BDY_3D_FIN file
+# =====================================================================
+#> Output File
+#     BNDY_CONC_1 = gridded BC file for target domain
+# =====================================================================
+ 
+    set DATE = "iiiiiiiiii"
+    set YYYYJJJ  = `date -ud "${DATE}" +%Y%j`   #> Convert YYYY-MM-DD to YYYYJJJ
+    set YYMMDD   = `date -ud "${DATE}" +%y%m%d` #> Convert YYYY-MM-DD to YYMMDD
+    set YYYYMMDD = `date -ud "${DATE}" +%Y%m%d` #> Convert YYYY-MM-DD to YYYYMMDD
+    setenv SDATE           ${YYYYJJJ}
+    setenv STIME           llllllllll0000
+    setenv RUNLEN          kkkkkkkkkk0000
+
+if ( $BCON_TYPE == regrid ) then
+    setenv CTM_CONC_1     $CMAQ_DATA/in/ic_bc/hcmaq_tshifted_2019_adj3.nc
+    setenv MET_CRO_3D_CRS $CMAQ_DATA/in/ic_bc/hcmaq_tshifted_2019_adj3.nc
+    setenv MET_BDY_3D_FIN $CMAQ_DATA/in/met/hhhhhhhhhh/bbbbbbbbbb/METBDY3D_mcip.nc
+    setenv BNDY_CONC_1    "$OUTDIR/BCON_${VRSN}_${APPL}_${BCON_TYPE} -v"
+ endif
+
+ if ( $BCON_TYPE == profile ) then
+    setenv BC_PROFILE $BLD/avprofile_cb6_bcon_mmmmmmmmmm.csv
+    setenv MET_BDY_3D_FIN $CMAQ_DATA/in/met/hhhhhhhhhh/bbbbbbbbbb/METBDY3D_mcip.nc
+    setenv BNDY_CONC_1    "$OUTDIR/BCON_${VRSN}_${APPL}_${BCON_TYPE} -v"
+ endif
+
+
+# =====================================================================
+#> Output File
+# =====================================================================
+ 
+#>- - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+
+ if ( ! -d "$OUTDIR" ) mkdir -p $OUTDIR
+
+ ls -l $BLD/$EXEC; size $BLD/$EXEC
+ unlimit
+ limit
+
+#> Executable call:
+ time $BLD/$EXEC
+
+ exit() 

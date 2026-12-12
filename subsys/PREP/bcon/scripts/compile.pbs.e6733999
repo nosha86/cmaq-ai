@@ -1,0 +1,124 @@
+ERROR: Unable to locate a modulefile for 'netcdf/4.8.1.2-c'
+Loading netcdf/4.5.2-fortran
+  Loading requirement: intel-suite/2019.4 mpi/intel-2019 hdf5/1.10.5-parallel
+    netcdf/4.7.2-c
+if: Expression Syntax.
+then: Command not found.
+Loading netcdf/4.5.2-fortran
+  Loading requirement: intel-suite/2019.4 mpi/intel-2019 hdf5/1.10.5-parallel
+    netcdf/4.7.2-c
+set BCON_SRC = /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/PREP/bcon/src
+setenv REPOROOT /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/PREP/bcon/src
+set VRSN = v54
+set EXEC = BCON_v54.exe
+set CFG = BCON_v54.cfg
+set CompileBLDMAKE
+set CopySrc
+set ModCommon = common
+set ModM3conc = m3conc
+set ModProfile = profile
+set FC = mpiifort
+set FP = mpiifort
+setenv BLDER /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/UTIL/bldmake/bldmake_intel.exe
+set xLib_Base = /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/lib/x86_64/intel
+set xLib_1 = ioapi/lib
+set xLib_2 = ioapi/include_files
+set xLib_4 = ioapi/lib
+set FSTD = -O3 -fno-alias -mp1 -fp-model source -ftz -simd -align all -march=core-avx2 -vec-guard-write -unroll-aggressive
+set DBG = -O0 -g -check bounds -check uninit -fpe0 -fno-alias -ftrapuv -traceback
+set F_FLAGS = -fixed -132
+set F90_FLAGS = -free
+set CPP_FLAGS = 
+set LINK_FLAGS = 
+set LIB1 = -lioapi
+set LIB2 = -lnetcdff -lnetcdf -lcurl
+set LIB3 = -lnetcdff
+if ( ! -e /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys || ! -e /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/lib/x86_64/intel ) then
+echo     Model repository base path: /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys
+echo                   library path: /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/lib/x86_64/intel
+if ( 0 ) then
+set BLD_OS = `uname -s`
+uname -s
+if ( Linux != Linux ) then
+set Bld = /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/PREP/bcon/scripts/BLD_BCON_v54_intel
+if ( ! -e /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/PREP/bcon/scripts/BLD_BCON_v54_intel ) then
+if ( ! -d /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/PREP/bcon/scripts/BLD_BCON_v54_intel ) then
+endif
+cd /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/PREP/bcon/scripts/BLD_BCON_v54_intel
+set Cfile = BCON_v54.cfg.bld
+set quote = "
+echo
+echo model       BCON_v54.exe;
+echo
+echo repo        /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/PREP/bcon/src;
+echo
+echo lib_base    /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/lib/x86_64/intel;
+echo
+echo lib_1       ioapi/lib;
+echo
+echo lib_2       ioapi/include_files;
+echo
+echo lib_4       ioapi/lib;
+echo
+set text = "";
+echo cpp_flags   "";
+echo
+echo f_compiler  mpiifort;
+echo
+echo fstd        "-O3 -fno-alias -mp1 -fp-model source -ftz -simd -align all -march=core-avx2 -vec-guard-write -unroll-aggressive";
+echo
+echo dbg         "-O0 -g -check bounds -check uninit -fpe0 -fno-alias -ftrapuv -traceback";
+echo
+echo f_flags     "-fixed -132";
+echo
+echo f90_flags   "-free";
+echo
+echo link_flags  "";
+echo
+echo ioapi       "-lioapi";
+echo
+echo netcdf      "-lnetcdff -lnetcdf -lcurl";
+echo
+echo netcdff      "-lnetcdff";
+echo
+echo // project repository location: /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/PREP/bcon/src
+echo
+set text = common
+echo // required common
+echo Module common;
+echo
+set text = m3conc
+echo // options are m3conc
+echo Module m3conc;
+echo
+set text = profile
+echo // options are profile
+echo Module profile;
+echo
+if ( 0 ) then
+unalias mv rm
+if ( 1 || ! -f /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/UTIL/bldmake/bldmake_intel.exe ) then
+cd /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/UTIL/bldmake/scripts
+./bldit_bldmake.csh
+endif
+set Blder = /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/UTIL/bldmake/bldmake_intel.exe -serial -verbose
+cd /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/PREP/bcon/scripts/BLD_BCON_v54_intel
+if ( 0 ) then
+if ( 0 ) then
+if ( 1 ) then
+/rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/UTIL/bldmake/bldmake_intel.exe -serial -verbose BCON_v54.cfg.bld
+else
+endif
+mv Makefile Makefile.intel
+mv: 'Makefile' and 'Makefile.intel' are the same file
+if ( -e Makefile.intel && -e Makefile ) rm Makefile
+rm Makefile
+ln -s Makefile.intel Makefile
+if ( 0 != 0 ) then
+if ( -e /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/PREP/bcon/scripts/BLD_BCON_v54_intel/BCON_v54.cfg ) then
+echo    >>> previous BCON_v54.cfg exists, re-naming to BCON_v54.cfg.old <<<
+unalias mv
+mv /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/PREP/bcon/scripts/BLD_BCON_v54_intel/BCON_v54.cfg /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/PREP/bcon/scripts/BLD_BCON_v54_intel/BCON_v54.cfg.old
+endif
+mv BCON_v54.cfg.bld /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/PREP/bcon/scripts/BLD_BCON_v54_intel/BCON_v54.cfg
+exit

@@ -1,0 +1,457 @@
+ERROR: Unable to locate a modulefile for 'netcdf/4.8.1.2-c'
+Loading netcdf/4.5.2-fortran
+  Loading requirement: intel-suite/2019.4 mpi/intel-2019 hdf5/1.10.5-parallel
+    netcdf/4.7.2-c
+if: Expression Syntax.
+then: Command not found.
+Loading netcdf/4.5.2-fortran
+  Loading requirement: intel-suite/2019.4 mpi/intel-2019 hdf5/1.10.5-parallel
+    netcdf/4.7.2-c
+setenv CCTM_SRC /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/CCTM/src
+set GlobInc = /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/CCTM/src/ICL
+set Mechs = /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/CCTM/src/MECHS
+setenv REPOROOT /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/CCTM/src
+set CompileBLDMAKE
+set CopySrc
+set ParOpt
+set make_options = -j
+if ( 0 ) then
+if ( 0 ) then
+set VRSN = v54
+endif
+set EXEC = CCTM_v54.exe
+set CFG = CCTM_v54.cfg
+if ( 0 ) then
+set ModGrid = grid/cartesian
+set DepMod = m3dry
+set ModAdv = wrf_cons
+set ModHdiff = hdiff/multiscale
+set ModVdiff = vdiff/acm2_m3dry
+set ModDepv = depv/m3dry
+set ModEmis = emis/emis
+set ModBiog = biog/beis4
+set ModMegBiog = biog/megan3
+set ModPlmrs = plrise/smoke
+set ModCgrds = spcs/cgrid_spcs_nml
+set ModPhot = phot/inline
+setenv Mechanism cb6r5_ae7_aq
+set ModMech = MECHS/cb6r5_ae7_aq
+if ( cb6r5_ae7_aq =~ *ae7* ) then
+set ModAero = aero/aero7
+set ModCloud = cloud/acm_ae7
+else if ( cb6r5_ae7_aq =~ *ae6* ) then
+if ( cb6r5_ae7_aq == cb6r5_ae7_aqkmt2 ) then
+if ( cb6r5_ae7_aq == saprc07tic_ae7i_aqkmt2 ) then
+if ( cb6r5_ae7_aq == cb6r5m_ae7_aq ) then
+setenv ChemSolver ebi
+endif
+if ( ebi == ebi ) then
+set ModGas = gas/ebi_cb6r5_ae7_aq
+else
+set ModUtil = util/util
+set ModDiag = diag
+set Tracer = trac0
+set ModPa = procan/pa
+set ModPvO3 = pv_o3
+set ModISAM = isam
+set ModDDM3D = ddm3d
+set ModDegrade = reactive_tracers
+setenv FC mpiifort
+set FP = mpiifort
+set CC = icc
+setenv BLDER /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/UTIL/bldmake/bldmake_intel.exe
+set NETCDF = /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/lib/x86_64/intel/netcdf/lib -lnetcdff -lnetcdf
+set NETCDFF = /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/lib/x86_64/intel/netcdff/lib -lnetcdff
+set PNETCDF = /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/lib/x86_64/intel/pnetcdf/lib -lpnetcdf
+set FSTD = -O3 -fno-alias -mp1 -fp-model source -ftz -simd -align all -march=core-avx2 -vec-guard-write -unroll-aggressive
+set DBG = -O0 -g -check bounds -check uninit -fpe0 -fno-alias -ftrapuv -traceback
+setenv F_FLAGS -fixed -132
+set F90_FLAGS = -free
+set CPP_FLAGS = 
+set C_FLAGS = -O2 -DFLDMN -I
+set LINK_FLAGS = 
+if ( ! -e /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys || ! -e /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/lib/x86_64/intel ) then
+echo     Model repository base path: /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys
+echo                   library path: /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/lib/x86_64/intel
+if ( 0 ) then
+setenv CMAQ_MODEL /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys
+echo  default Model repository path: /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys
+endif
+set BLD_OS = `uname -s`
+uname -s
+if ( Linux != Linux ) then
+if ( 0 ) then
+if ( 0 ) then
+set PIO = 
+endif
+if ( m3dry == m3dry ) then
+set cpp_depmod = -Dm3dry_opt
+else if ( m3dry == stage ) then
+if ( 1 ) then
+echo    Parallel; set MPI flags
+set ModStenex = STENEX/se
+set ModPario = PARIO
+set ModPar = par/mpi
+set PARIO = /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/PARIO
+set STENEX = /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/STENEX
+set PAR = ( -Dparallel )
+set Popt = SE
+set seL = se_snl
+set LIB2 = -lioapi
+set LIB3 = -lmpi -lcurl
+set Str1 = ( // Parallel / Include message passing definitions )
+set Str2 = ( include SUBST_MPI mpif.h ; )
+if ( 0 ) then
+else
+if ( 0 ) then
+set SENS = 
+endif
+if ( 0 ) then
+set ModTrac = MECHS/trac0
+if ( 0 ) then
+set POT = 
+endif
+if ( 0 ) then
+set Bld = /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/CCTM/scripts/BLD_CCTM_v54_intel
+endif
+if ( ! -e /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/CCTM/scripts/BLD_CCTM_v54_intel ) then
+mkdir /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/CCTM/scripts/BLD_CCTM_v54_intel
+else
+cd /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/CCTM/scripts/BLD_CCTM_v54_intel
+set ICL_PAR = /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/CCTM/src/ICL/fixed/mpi
+set ICL_CONST = /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/CCTM/src/ICL/fixed/const
+set ICL_FILES = /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/CCTM/src/ICL/fixed/filenames
+set ICL_EMCTL = /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/CCTM/src/ICL/fixed/emctrl
+if ( 1 ) then
+set ICL_MPI = .
+endif
+if ( 1 ) then
+/bin/cp -fp /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/CCTM/src/ICL/fixed/mpi/PE_COMM.EXT /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/CCTM/scripts/BLD_CCTM_v54_intel
+/bin/cp -fp /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/CCTM/src/ICL/fixed/const/CONST.EXT /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/CCTM/scripts/BLD_CCTM_v54_intel
+/bin/cp -fp /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/CCTM/src/ICL/fixed/filenames/FILES_CTM.EXT /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/CCTM/scripts/BLD_CCTM_v54_intel
+/bin/cp -fp /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/CCTM/src/ICL/fixed/emctrl/EMISPRM.EXT /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/CCTM/scripts/BLD_CCTM_v54_intel
+if ( 1 ) then
+/bin/cp -fp ./mpif.h /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/CCTM/scripts/BLD_CCTM_v54_intel
+/bin/cp: cannot stat './mpif.h': No such file or directory
+endif
+set ICL_PAR = .
+set ICL_CONST = .
+set ICL_FILES = .
+set ICL_EMCTL = .
+if ( 1 ) then
+set ICL_MPI = .
+endif
+endif
+set STX1 = ( -DSUBST_BARRIER=SE_BARRIER -DSUBST_GLOBAL_MAX=SE_GLOBAL_MAX -DSUBST_GLOBAL_MIN=SE_GLOBAL_MIN -DSUBST_GLOBAL_MIN_DATA=SE_GLOBAL_MIN_DATA -DSUBST_GLOBAL_TO_LOCAL_COORD=SE_GLOBAL_TO_LOCAL_COORD -DSUBST_GLOBAL_SUM=SE_GLOBAL_SUM -DSUBST_GLOBAL_LOGICAL=SE_GLOBAL_LOGICAL -DSUBST_GLOBAL_GATHER=SE_GLOBAL_GATHER -DSUBST_GLOBAL_BCAST=SE_GLOBAL_BCAST -DSUBST_LOOP_INDEX=SE_LOOP_INDEX -DSUBST_SUBGRID_INDEX=SE_SUBGRID_INDEX )
+set STX2 = ( -DSUBST_HI_LO_BND_PE=SE_HI_LO_BND_PE -DSUBST_SUM_CHK=SE_SUM_CHK -DSUBST_SE_INIT=SE_INIT -DSUBST_INIT_ARRAY=SE_INIT_ARRAY -DSUBST_COMM=SE_COMM -DSUBST_MY_REGION=SE_MY_REGION -DSUBST_SLICE=SE_SLICE -DSUBST_GATHER=SE_GATHER -DSUBST_DATA_COPY=SE_DATA_COPY -DSUBST_IN_SYN=SE_IN_SYN )
+if ( wrf_cons == wrf_cons ) then
+set ModCpl = couple/gencoor_wrf_cons
+set ModHadv = hadv/ppm
+set ModVadv = vadv/wrf_cons
+else if ( wrf_cons == local_cons ) then
+set shaID = `git --git-dir=${CMAQ_REPO}/.git rev-parse --short=10 HEAD`
+git --git-dir=/rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/.git rev-parse --short=10 HEAD
+fatal: not a git repository: '/rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/.git'
+if ( 128 != 0 ) then
+set shaID = not_a_repo
+endif
+set Cfile = /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/CCTM/scripts/BLD_CCTM_v54_intel/CCTM_v54.cfg.bld
+set quote = "
+echo
+if ( 1 ) then
+echo make_options "-j";
+echo
+endif
+echo model        CCTM_v54.exe;
+echo
+echo repo        /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/CCTM/src;
+echo
+echo sha_ID      not_a_repo;
+echo
+echo mechanism   cb6r5_ae7_aq;
+echo
+echo lib_base    /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/lib/x86_64/intel;
+echo
+echo lib_1       ioapi/lib;
+echo
+echo lib_2       ioapi/include_files;
+echo
+if ( 1 ) then
+echo lib_3       "mpi -I.";
+echo
+endif
+echo
+echo lib_4       ioapi/lib;
+echo
+set text = " -Dparallel   -Dm3dry_opt  -DSUBST_BARRIER=SE_BARRIER -DSUBST_GLOBAL_MAX=SE_GLOBAL_MAX -DSUBST_GLOBAL_MIN=SE_GLOBAL_MIN -DSUBST_GLOBAL_MIN_DATA=SE_GLOBAL_MIN_DATA -DSUBST_GLOBAL_TO_LOCAL_COORD=SE_GLOBAL_TO_LOCAL_COORD -DSUBST_GLOBAL_SUM=SE_GLOBAL_SUM -DSUBST_GLOBAL_LOGICAL=SE_GLOBAL_LOGICAL -DSUBST_GLOBAL_GATHER=SE_GLOBAL_GATHER -DSUBST_GLOBAL_BCAST=SE_GLOBAL_BCAST -DSUBST_LOOP_INDEX=SE_LOOP_INDEX -DSUBST_SUBGRID_INDEX=SE_SUBGRID_INDEX -DSUBST_HI_LO_BND_PE=SE_HI_LO_BND_PE -DSUBST_SUM_CHK=SE_SUM_CHK -DSUBST_SE_INIT=SE_INIT -DSUBST_INIT_ARRAY=SE_INIT_ARRAY -DSUBST_COMM=SE_COMM -DSUBST_MY_REGION=SE_MY_REGION -DSUBST_SLICE=SE_SLICE -DSUBST_GATHER=SE_GATHER -DSUBST_DATA_COPY=SE_DATA_COPY -DSUBST_IN_SYN=SE_IN_SYN";
+echo cpp_flags   " -Dparallel   -Dm3dry_opt  -DSUBST_BARRIER=SE_BARRIER -DSUBST_GLOBAL_MAX=SE_GLOBAL_MAX -DSUBST_GLOBAL_MIN=SE_GLOBAL_MIN -DSUBST_GLOBAL_MIN_DATA=SE_GLOBAL_MIN_DATA -DSUBST_GLOBAL_TO_LOCAL_COORD=SE_GLOBAL_TO_LOCAL_COORD -DSUBST_GLOBAL_SUM=SE_GLOBAL_SUM -DSUBST_GLOBAL_LOGICAL=SE_GLOBAL_LOGICAL -DSUBST_GLOBAL_GATHER=SE_GLOBAL_GATHER -DSUBST_GLOBAL_BCAST=SE_GLOBAL_BCAST -DSUBST_LOOP_INDEX=SE_LOOP_INDEX -DSUBST_SUBGRID_INDEX=SE_SUBGRID_INDEX -DSUBST_HI_LO_BND_PE=SE_HI_LO_BND_PE -DSUBST_SUM_CHK=SE_SUM_CHK -DSUBST_SE_INIT=SE_INIT -DSUBST_INIT_ARRAY=SE_INIT_ARRAY -DSUBST_COMM=SE_COMM -DSUBST_MY_REGION=SE_MY_REGION -DSUBST_SLICE=SE_SLICE -DSUBST_GATHER=SE_GATHER -DSUBST_DATA_COPY=SE_DATA_COPY -DSUBST_IN_SYN=SE_IN_SYN";
+echo
+echo f_compiler  mpiifort;
+echo
+echo fstd        "-O3 -fno-alias -mp1 -fp-model source -ftz -simd -align all -march=core-avx2 -vec-guard-write -unroll-aggressive";
+echo
+echo dbg         "-O0 -g -check bounds -check uninit -fpe0 -fno-alias -ftrapuv -traceback";
+echo
+echo f_flags     "-fixed -132";
+echo
+echo f90_flags   "-free";
+echo
+echo c_compiler  icc;
+echo
+echo c_flags     "-O2 -DFLDMN -I";
+echo
+echo link_flags  "";
+echo
+echo ioapi       "-lioapi";     
+echo
+echo netcdf      "-lnetcdff -lnetcdf";
+echo
+echo netcdff     "-lnetcdff";
+echo
+if ( 1 ) then
+echo mpich       "-lmpi -lcurl";
+echo
+endif
+echo include SUBST_PE_COMM    ./PE_COMM.EXT;
+echo include SUBST_CONST      ./CONST.EXT;
+echo include SUBST_FILES_ID   ./FILES_CTM.EXT;
+echo include SUBST_EMISPRM    ./EMISPRM.EXT;
+echo
+if ( 1 ) then
+echo // Parallel / Include message passing definitions
+echo include SUBST_MPI        ./mpif.h;
+endif
+echo
+set text = stenex or se_noop
+echo // options are stenex or se_noop
+echo Module STENEX/se;
+if ( 1 ) then
+set text = // parallel executable; stenex and pario included
+echo // parallel executable; stenex and pario included
+echo Module PARIO;
+else
+echo
+set text = par, par_nodistr and par_noop
+echo // options are par, par_nodistr and par_noop
+if ( 1 ) then
+echo Module par/mpi;
+endif
+echo
+if ( 0 ) then
+set text = driver
+echo // options are driver
+echo Module driver;
+echo
+set text = cartesian
+echo // options are cartesian
+echo Module grid/cartesian;
+echo
+set text = Init
+echo // options are Init
+echo Module init;
+echo
+set text = gencoor_wrf_cons and gencoor_local_cons
+echo // options are gencoor_wrf_cons and gencoor_local_cons
+echo Module couple/gencoor_wrf_cons;
+echo
+set text = ppm
+echo // options are ppm
+echo Module hadv/ppm;
+echo
+set text = wrf_cons and local_cons
+echo // options are wrf_cons and local_cons
+echo Module vadv/wrf_cons;
+echo
+set text = multiscale
+echo // options are multiscale
+echo Module hdiff/multiscale;
+echo
+set text = acm2_m3dry or acm2_stage
+echo // options are acm2_m3dry or acm2_stage
+echo Module vdiff/acm2_m3dry;
+echo
+set text = m3dry or stage
+echo // options are m3dry or stage
+echo Module depv/m3dry;
+echo
+set text = emis
+echo // options are emis
+echo Module emis/emis;
+echo
+set text = beis4
+echo // options are beis4
+echo Module biog/beis4;
+echo
+set text = megan3
+echo // options are megan3
+echo Module biog/megan3;
+echo
+set text = smoke
+echo // options are smoke
+echo Module plrise/smoke;
+echo
+set text = cgrid_spcs_nml and cgrid_spcs_icl
+echo // options are cgrid_spcs_nml and cgrid_spcs_icl
+echo Module spcs/cgrid_spcs_nml;
+echo
+set text = inline and table
+echo // options are inline and table
+echo Module phot/inline;
+echo
+set text = degrade
+echo // reactive_tracer options are degrade
+echo Module reactive_tracers;
+echo
+set text = gas chemistry solvers
+echo //  gas chemistry solvers
+set text = smvgear, ros3, and ebi; see 'gas chemistry mechanisms' for <mech>
+echo // options are smvgear, ros3, and ebi; see 'gas chemistry mechanisms' for <mech>
+echo Module gas/ebi_cb6r5_ae7_aq;
+echo
+set MechList = cb6r5hap_ae7_aq, cb6r3_ae7_aq, cb6r5_ae7_aq, cb6r5_ae7_aqkmt2, cb6r5m_ae7_aq, racm2_ae6_aq, saprc07tc_ae6_aq, saprc07tic_ae7i_aq, saprc07tic_ae7i_aqkmt2
+set text = gas chemistry mechanisms
+echo //  gas chemistry mechanisms
+set text = cb6r5hap_ae7_aq, cb6r3_ae7_aq, cb6r5_ae7_aq, cb6r5_ae7_aqkmt2, cb6r5m_ae7_aq, racm2_ae6_aq, saprc07tc_ae6_aq, saprc07tic_ae7i_aq, saprc07tic_ae7i_aqkmt2
+echo // options are cb6r5hap_ae7_aq, cb6r3_ae7_aq, cb6r5_ae7_aq, cb6r5_ae7_aqkmt2, cb6r5m_ae7_aq, racm2_ae6_aq, saprc07tc_ae6_aq, saprc07tic_ae7i_aq, saprc07tic_ae7i_aqkmt2
+echo Module MECHS/cb6r5_ae7_aq;
+echo
+set text = tracer modules
+echo //  tracer modules
+echo // options are trac0, trac1
+echo Module MECHS/trac0;
+echo
+if ( 0 ) then
+set text = aero6
+echo // options are aero6
+echo Module aero/aero7;
+echo
+set text = acm_ae6, acm_ae6_kmt, acm_ae7_kmt2, acm_ae6_mp, acm_ae7
+echo // options are acm_ae6, acm_ae6_kmt, acm_ae7_kmt2, acm_ae6_mp, acm_ae7
+echo Module cloud/acm_ae7;
+echo
+set text = // compile for inline process analysis
+echo // compile for inline process analysis
+echo Module procan/pa;
+echo
+set text = // compile for integrated source apportionment method
+echo // compile for integrated source apportionment method
+echo Module isam;
+echo
+if ( 0 ) then
+set text = util
+echo // options are util
+echo Module util/util;
+echo
+set text = diag
+echo // options are diag
+echo Module diag;
+echo
+set text = stm
+echo // options are stm
+echo Module stm;
+echo
+set text = cio
+echo // options are cio
+echo Module cio;
+echo
+if ( 0 ) then
+unalias mv rm
+if ( 1 || ! -f /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/UTIL/bldmake/bldmake_intel.exe ) then
+cd /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/UTIL/bldmake/scripts
+./bldit_bldmake.csh
+endif
+cd /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/CCTM/scripts/BLD_CCTM_v54_intel
+if ( 1 ) then
+set Blder = /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/UTIL/bldmake/bldmake_intel.exe -verbose
+else
+set bld_flags = 
+if ( 0 ) then
+if ( 1 ) then
+set bld_flags = 
+else if ( 0 ) then
+if ( 0 ) then
+if ( 0 ) then
+if ( 0 ) then
+/rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/UTIL/bldmake/bldmake_intel.exe -verbose /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/CCTM/scripts/BLD_CCTM_v54_intel/CCTM_v54.cfg.bld
+se_data_send_module.f(351): warning #6843: A dummy argument with an explicit INTENT(OUT) declaration is not given an explicit value.   [REQUEST]
+        subroutine se_5d_data_send (data, sind, send_to, dir_ind, tag, request)
+-----------------------------------------------------------------------^
+se_data_send_module.f(310): warning #6843: A dummy argument with an explicit INTENT(OUT) declaration is not given an explicit value.   [REQUEST]
+        subroutine se_4de_data_send (data, sind, send_to, dir_ind, tag, request)
+------------------------------------------------------------------------^
+se_data_send_module.f(267): warning #6843: A dummy argument with an explicit INTENT(OUT) declaration is not given an explicit value.   [REQUEST]
+        subroutine se_4d_data_send (data, sind, send_to, dir_ind, tag, request)
+-----------------------------------------------------------------------^
+se_data_send_module.f(228): warning #6843: A dummy argument with an explicit INTENT(OUT) declaration is not given an explicit value.   [REQUEST]
+        subroutine se_3de_data_send (data, sind, send_to, dir_ind, tag, request)
+------------------------------------------------------------------------^
+se_data_send_module.f(188): warning #6843: A dummy argument with an explicit INTENT(OUT) declaration is not given an explicit value.   [REQUEST]
+        subroutine se_3d_data_send (data, sind, send_to, dir_ind, tag, request)
+-----------------------------------------------------------------------^
+se_data_send_module.f(151): warning #6843: A dummy argument with an explicit INTENT(OUT) declaration is not given an explicit value.   [REQUEST]
+        subroutine se_2de_data_send (data, sind, send_to, dir_ind, tag, request)
+------------------------------------------------------------------------^
+se_data_send_module.f(114): warning #6843: A dummy argument with an explicit INTENT(OUT) declaration is not given an explicit value.   [REQUEST]
+        subroutine se_2d_data_send (data, sind, send_to, dir_ind, tag, request)
+-----------------------------------------------------------------------^
+se_data_send_module.f(81): warning #6843: A dummy argument with an explicit INTENT(OUT) declaration is not given an explicit value.   [REQUEST]
+        subroutine se_1d_data_send (data, sind, send_to, dir_ind, tag, request)
+-----------------------------------------------------------------------^
+se_reconfig_grid_module.f(1): warning #5462: Global name too long, shortened from: se_reconfig_grid_module_mp_se_reconfig_data_copy2_$blk.se_data_recv_module_mp_mpi_statuses_ignore_ to: _reconfig_grid_module_mp_se_reconfig_data_copy2_$blk.se_data_recv_module_mp_mpi_statuses_ignore_
+
+^
+se_reconfig_grid_module.f(1): warning #5462: Global name too long, shortened from: se_reconfig_grid_module_mp_se_reconfig_data_copy2_$blk.se_data_recv_module_mp_mpi_errcodes_ignore_ to: _reconfig_grid_module_mp_se_reconfig_data_copy2_$blk.se_data_recv_module_mp_mpi_errcodes_ignore_
+
+^
+se_reconfig_grid_module.f(1): warning #5462: Global name too long, shortened from: se_reconfig_grid_module_mp_se_reconfig_data_copy2_$blk.se_data_send_module_mp_mpi_statuses_ignore_ to: _reconfig_grid_module_mp_se_reconfig_data_copy2_$blk.se_data_send_module_mp_mpi_statuses_ignore_
+
+^
+se_reconfig_grid_module.f(1): warning #5462: Global name too long, shortened from: se_reconfig_grid_module_mp_se_reconfig_data_copy2_$blk.se_data_send_module_mp_mpi_errcodes_ignore_ to: _reconfig_grid_module_mp_se_reconfig_data_copy2_$blk.se_data_send_module_mp_mpi_errcodes_ignore_
+
+^
+se_reconfig_grid_module.f(1): warning #5462: Global name too long, shortened from: se_reconfig_grid_module_mp_se_reconfig_data_copy3_$blk.se_data_recv_module_mp_mpi_statuses_ignore_ to: _reconfig_grid_module_mp_se_reconfig_data_copy3_$blk.se_data_recv_module_mp_mpi_statuses_ignore_
+
+^
+se_reconfig_grid_module.f(1): warning #5462: Global name too long, shortened from: se_reconfig_grid_module_mp_se_reconfig_data_copy3_$blk.se_data_recv_module_mp_mpi_errcodes_ignore_ to: _reconfig_grid_module_mp_se_reconfig_data_copy3_$blk.se_data_recv_module_mp_mpi_errcodes_ignore_
+
+^
+se_reconfig_grid_module.f(1): warning #5462: Global name too long, shortened from: se_reconfig_grid_module_mp_se_reconfig_data_copy3_$blk.se_data_send_module_mp_mpi_statuses_ignore_ to: _reconfig_grid_module_mp_se_reconfig_data_copy3_$blk.se_data_send_module_mp_mpi_statuses_ignore_
+
+^
+se_reconfig_grid_module.f(1): warning #5462: Global name too long, shortened from: se_reconfig_grid_module_mp_se_reconfig_data_copy3_$blk.se_data_send_module_mp_mpi_errcodes_ignore_ to: _reconfig_grid_module_mp_se_reconfig_data_copy3_$blk.se_data_send_module_mp_mpi_errcodes_ignore_
+
+^
+se_reconfig_grid_module.f(1): warning #5462: Global name too long, shortened from: se_reconfig_grid_module_mp_se_reconfig_data_copy4_$blk.se_data_recv_module_mp_mpi_statuses_ignore_ to: _reconfig_grid_module_mp_se_reconfig_data_copy4_$blk.se_data_recv_module_mp_mpi_statuses_ignore_
+
+^
+se_reconfig_grid_module.f(1): warning #5462: Global name too long, shortened from: se_reconfig_grid_module_mp_se_reconfig_data_copy4_$blk.se_data_recv_module_mp_mpi_errcodes_ignore_ to: _reconfig_grid_module_mp_se_reconfig_data_copy4_$blk.se_data_recv_module_mp_mpi_errcodes_ignore_
+
+^
+se_reconfig_grid_module.f(1): warning #5462: Global name too long, shortened from: se_reconfig_grid_module_mp_se_reconfig_data_copy4_$blk.se_data_send_module_mp_mpi_statuses_ignore_ to: _reconfig_grid_module_mp_se_reconfig_data_copy4_$blk.se_data_send_module_mp_mpi_statuses_ignore_
+
+^
+se_reconfig_grid_module.f(1): warning #5462: Global name too long, shortened from: se_reconfig_grid_module_mp_se_reconfig_data_copy4_$blk.se_data_send_module_mp_mpi_errcodes_ignore_ to: _reconfig_grid_module_mp_se_reconfig_data_copy4_$blk.se_data_send_module_mp_mpi_errcodes_ignore_
+
+^
+CSQY_DATA.F(524): remark #8291: Recommended relationship between field width 'W' and the number of fractional digits 'D' in this edit descriptor is 'W>=D+7'.
+            READ( PHOTAB_UNIT,'(A16,7X,F8.3,1X,40(1PE12.6,2X))' )
+-----------------------------------------------------^
+CSQY_DATA.F(540): remark #8291: Recommended relationship between field width 'W' and the number of fractional digits 'D' in this edit descriptor is 'W>=D+7'.
+            READ( PHOTAB_UNIT,'(A16,7X,F8.3,1X,40(1PE12.6,2X))' )
+-----------------------------------------------------^
+CSQY_DATA.F(577): remark #8291: Recommended relationship between field width 'W' and the number of fractional digits 'D' in this edit descriptor is 'W>=D+7'.
+         READ( PHOTAB_UNIT,'(A16,7X,F8.3,1X,40(1PE12.6,2X))' )
+--------------------------------------------------^
+CSQY_DATA.F(1248): remark #8291: Recommended relationship between field width 'W' and the number of fractional digits 'D' in this edit descriptor is 'W>=D+7'.
+         READ( OPTICS_UNIT,'(A30,1X,40(1PE12.6,2X))' ) LAND_EXPECT,
+------------------------------------------^
+if ( ! 0 ) then
+mv Makefile Makefile.intel
+if ( -e Makefile.intel && -e Makefile ) rm Makefile
+ln -s Makefile.intel Makefile
+endif
+if ( 0 != 0 ) then
+if ( -e /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/CCTM/scripts/BLD_CCTM_v54_intel/CCTM_v54.cfg ) then
+mv CCTM_v54.cfg.bld /rds/general/project/mrc_funded_storage/live/nosha/cmaq_2020/v5.4.tmplt_mpi2019.8.254_amd/subsys/CCTM/scripts/BLD_CCTM_v54_intel/CCTM_v54.cfg
+if ( 0 ) then
+exit

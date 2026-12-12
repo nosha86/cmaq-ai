@@ -1,0 +1,304 @@
+#!/bin/csh
+
+set cmaq_elist  = (e20300101 e20300201 e20300301 e20300401 e20300501 e20300601 \
+                   e20300701 e20300801 e20300901 e20301001 e20301101 e20301201 e20310101)
+set nday = (34 31 34 33 34 33 \
+            34 34 33 34 33 34)
+set nhr = (815 743 815 791 815 791 \
+           815 815 791 815 791 815)
+set dlist = (d01 d02 d03)
+set gname_list = (ETRS89_EU50 ETRS89_UK10 ETRS89_UK2)
+
+
+set cmaq_elist  = (1111111111 2222222222)
+set nday = (3333333333 4444444444)
+set gname_list = (7777777777)
+set dlist = (8888888888)
+
+
+###
+###
+###
+
+#./clean.sh
+
+###
+###
+###
+
+echo
+
+cd work
+
+@ n = 1
+while ($n <= 1)
+   echo '... processing episode' $cmaq_elist[$n]
+
+   set yyyy = `echo $cmaq_elist[$n] | tr -d 'e' | cut -c 1-4`
+   set mm = `echo $cmaq_elist[$n] | tr -d 'e' | cut -c 5-6`
+   set dd = `echo $cmaq_elist[$n] | tr -d 'e' | cut -c 7-8`
+
+   set day1m3day = `datecalc -a $yyyy $mm $dd - 3 | \
+      awk '{printf "%4.4d%2.2d%2.2d\n", $1, $2, $3}'`
+
+   set yyyy1 = `echo $day1m3day | cut -c 1-4`
+   set mm1 = `echo $day1m3day | cut -c 5-6`
+   set dd1 = `echo $day1m3day | cut -c 7-8`
+
+   set start_date = $yyyy1-$mm1-${dd1}
+   set sdate_jul = `echo $yyyy1$mm1$dd1 | gdate2jdate.ud $1`    
+   set sdate = $yyyy1$mm1$dd1  
+ 
+   set nd = `echo $nday[$n] | awk '{print $1 -1}'`
+   set edate = `datecalc -a $yyyy1 $mm1 $dd1 + $nd | \
+        awk '{printf "%4.4d%2.2d%2.2d\n", $1, $2, $3}'`
+
+   set yyyy2 = `echo $edate | cut -c 1-4`
+   set mm2 = `echo $edate | cut -c 5-6`
+   set dd2 = `echo $edate | cut -c 7-8`
+
+   set end_date = $yyyy2-$mm2-${dd2}
+
+   set n2 = `echo $n| awk '{print $1 +1}'`
+
+   foreach dom ($dlist)
+      echo '   ... processing domain' $dom
+      if ($dom == d01) then
+
+         #goto 11111
+         cat run_bcon_parent.csh.tmplt | \
+            sed -e s/aaaaaaaaaa/regrid/g | \
+            sed -e s/bbbbbbbbbb/$cmaq_elist[$n]/g | \
+            sed -e s/hhhhhhhhhh/$gname_list[$n]/g | \
+            sed -e s/iiiiiiiiii/$start_date/g | \
+            sed -e s/mmmmmmmmmm/${yyyy}${mm}${dd}/g > run.bcon.csh
+
+         chmod +x run.bcon.csh; ./run.bcon.csh >& log_$cmaq_elist[$n]_${dom}_bcon
+
+         cat run_icon_parent.csh.tmplt | \
+            sed -e s/aaaaaaaaaa/regrid/g | \
+            sed -e s/bbbbbbbbbb/$cmaq_elist[$n]/g | \
+            sed -e s/hhhhhhhhhh/$gname_list[$n]/g | \
+            sed -e s/iiiiiiiiii/$start_date/g | \
+            sed -e s/mmmmmmmmmm/${yyyy}${mm}${dd}/g >  run.icon.csh 
+
+         chmod +x run.icon.csh; ./run.icon.csh >& log_$cmaq_elist[$n]_${dom}_icon
+
+         #11111:
+         cat run_cctm.csh.tmplt | \
+            sed -e s/aaaaaaaaaa/$start_date/g | \
+            sed -e s/bbbbbbbbbb/$end_date/g | \
+            sed -e s/cccccccccc/$cmaq_elist[$n]/g | \
+            sed -e s/dddddddddd/$dom/g | \
+            sed -e s/eeeeeeeeee/$sdate/g | \
+            sed -e s/ffffffffff/$cmaq_elist[$n]/g | \
+            sed -e s/gggggggggg/$nday[$n]/g | \
+            sed -e s/hhhhhhhhhh/$gname_list[$n]/g  | \
+            sed -e s/iiiiiiiiii/$cmaq_elist[$n2]/g>  run.cctm.csh 
+
+         chmod +x run.cctm.csh; ./run.cctm.csh >& log_$cmaq_elist[$n]_${dom}_cctm
+          
+         rm -f run.bcon.csh
+         rm -f run.icon.csh
+         rm -f run.cctm.csh
+      else 
+         @ d = 1
+         while ($d <= $nday[$n])
+            echo '      ... processing day' $d '/' $nday[$n]
+            if ($d == 1) then
+               set yyyy = $yyyy1
+               set mm = $mm1
+               set dd = $dd1 
+
+               set date = $yyyy$mm$dd
+               set date_jul = `gdate2jdate.ud $date` 
+ 
+               set start_date = $yyyy1-$mm1-$dd1
+               set dum = `datecalc -a $yyyy $mm $dd + 1 | \
+                  awk '{printf "%4.4d%2.2d%2.2d\n", $1, $2, $3}'`
+           
+                set yyyy2 = `echo $dum | cut -c 1-4`
+                set mm2 = `echo $dum | cut -c 5-6`
+                set dd2 = `echo $dum | cut -c 7-8`
+
+                set end_date = $yyyy2-$mm2-$dd2
+                
+               if ($dom == d02) then
+                  set parent_dom = d01
+                  set pname = ETRS89_EU50
+               else 
+                  set parent_dom = d02
+                  set pname = ETRS89_UK10
+               endif
+
+               cat run_bcon.csh.tmplt | \
+                  sed -e s/aaaaaaaaaa/regrid/g |\
+                  sed -e s/bbbbbbbbbb/$cmaq_elist[$n]/g | \
+                  sed -e s/cccccccccc/$dom/g | \
+                  sed -e s/dddddddddd/$date_jul/g | \
+                  sed -e s/eeeeeeeeee/$date/g | \
+                  sed -e s/ffffffffff/$parent_dom/g | \
+                  sed -e s/hhhhhhhhhh/$gname_list[$n]/g | \
+                  sed -e s/jjjjjjjjjj/$pname/g | \
+                  sed -e s/iiiiiiiiii/$start_date/g | \
+                  sed -e s/kkkkkkkkkk/23/g | \
+                  sed -e s/llllllllll/01/g > run.bcon.csh
+
+               chmod +x run.bcon.csh; ./run.bcon.csh >& log_$cmaq_elist[$n]_${dom}_bcon_day$d
+
+          
+               cat run_icon.csh.tmplt | \
+                  sed -e s/aaaaaaaaaa/regrid/g | \
+                  sed -e s/bbbbbbbbbb/$cmaq_elist[$n]/g | \
+                  sed -e s/cccccccccc/$dom/g | \
+                  sed -e s/dddddddddd/$date_jul/g | \
+                  sed -e s/eeeeeeeeee/$parent_dom/g | \
+                  sed -e s/ffffffffff/$date/g | \
+                  sed -e s/gggggggggg/$date_jul/g | \
+                  sed -e s/hhhhhhhhhh/$gname_list[$n]/g | \
+                  sed -e s/jjjjjjjjjj/$pname/g  | \
+                  sed -e s/iiiiiiiiii/$start_date/g | \
+                  sed -e s/llllllllll/01/g > run.icon.csh
+
+               chmod +x run.icon.csh; ./run.icon.csh >& log_$cmaq_elist[$n]_${dom}_icon_day$d
+
+
+               if ($dom == d02) then
+
+                     cat run_cctm_nest1.csh.tmplt | \
+                        sed -e s/aaaaaaaaaa/$start_date/g | \
+                        sed -e s/bbbbbbbbbb/$start_date/g | \
+                        sed -e s/cccccccccc/$cmaq_elist[$n]/g | \
+                        sed -e s/dddddddddd/$dom/g | \
+                        sed -e s/eeeeeeeeee/$date/g | \
+                        sed -e s/ffffffffff/$cmaq_elist[$n]/g | \
+                        sed -e s/gggggggggg/true/g | \
+                        sed -e s/kkkkkkkkkk/$nday[$n]/g | \
+                        sed -e s/hhhhhhhhhh/$gname_list[$n]/g | \
+                        sed -e s/iiiiiiiiii/$cmaq_elist[$n]/g > run.cctm.csh
+               else
+                     cat run_cctm_nest2.csh.tmplt | \
+                        sed -e s/aaaaaaaaaa/$start_date/g | \
+                        sed -e s/bbbbbbbbbb/$start_date/g | \
+                        sed -e s/cccccccccc/$cmaq_elist[$n]/g | \
+                        sed -e s/dddddddddd/$dom/g | \
+                        sed -e s/eeeeeeeeee/$date/g | \
+                        sed -e s/ffffffffff/$cmaq_elist[$n]/g | \
+                        sed -e s/gggggggggg/true/g | \
+                        sed -e s/kkkkkkkkkk/$nday[$n]/g | \
+                        sed -e s/hhhhhhhhhh/$gname_list[$n]/g | \
+                        sed -e s/iiiiiiiiii/$cmaq_elist[$n]/g > run.cctm.csh 
+               endif
+
+               chmod +x run.cctm.csh; ./run.cctm.csh >& log_$cmaq_elist[$n]_${dom}_cctm_day$d
+
+               rm -f run.bcon.csh
+               rm -f run.icon.csh
+               rm -f run.cctm.csh
+            else
+               set new_date = `datecalc -a $yyyy $mm $dd + 1 | \
+                  awk '{printf "%4.4d%2.2d%2.2d\n", $1, $2, $3}'`  
+               set yyyy = `echo $new_date | cut -c 1-4`
+               set mm = `echo $new_date | cut -c 5-6`
+               set dd = `echo $new_date | cut -c 7-8`
+
+               set date = $yyyy$mm$dd
+               set date_jul = `gdate2jdate.ud $date`
+
+               set start_date = $yyyy-$mm-$dd
+
+               set dum = `datecalc -a $yyyy $mm $dd + 1 | \
+                  awk '{printf "%4.4d%2.2d%2.2d\n", $1, $2, $3}'`
+               set yyyy2 = `echo $dum | cut -c 1-4`
+               set mm2 = `echo $dum | cut -c 5-6`
+               set dd2 = `echo $dum | cut -c 7-8`
+               set end_date = $yyyy2-$mm2-$dd2
+
+               cat run_bcon.csh.tmplt | \
+                  sed -e s/aaaaaaaaaa/regrid/g |\
+                  sed -e s/bbbbbbbbbb/$cmaq_elist[$n]/g | \
+                  sed -e s/cccccccccc/$dom/g | \
+                  sed -e s/dddddddddd/$date_jul/g | \
+                  sed -e s/eeeeeeeeee/$date/g | \
+                  sed -e s/ffffffffff/$parent_dom/g | \
+                  sed -e s/hhhhhhhhhh/$gname_list[$n]/g | \
+                  sed -e s/jjjjjjjjjj/$pname/g | \
+                  sed -e s/iiiiiiiiii/$start_date/g | \
+                  sed -e s/kkkkkkkkkk/24/g  | \
+                  sed -e s/llllllllll/00/g > run.bcon.csh
+
+               chmod +x run.bcon.csh; ./run.bcon.csh >& log_$cmaq_elist[$n]_${dom}_bcon_day$d
+
+
+               if ($dom == d02) then
+                  if ($d == $nday[$n]) then
+                     cat run_cctm_nest1.csh.tmplt | \
+                        sed -e s/aaaaaaaaaa/$start_date/g | \
+                        sed -e s/bbbbbbbbbb/$start_date/g | \
+                        sed -e s/cccccccccc/$cmaq_elist[$n]/g | \
+                        sed -e s/dddddddddd/$dom/g | \
+                        sed -e s/eeeeeeeeee/$date/g | \
+                        sed -e s/ffffffffff/$cmaq_elist[$n]/g | \
+                        sed -e s/gggggggggg/false/g | \
+                        sed -e s/kkkkkkkkkk/$nday[$n]/g  | \
+                        sed -e s/hhhhhhhhhh/$gname_list[$n]/g | \
+                        sed -e s/iiiiiiiiii/$cmaq_elist[$n2]/g >  run.cctm.csh
+                   else
+                      cat run_cctm_nest1.csh.tmplt | \
+                        sed -e s/aaaaaaaaaa/$start_date/g | \
+                        sed -e s/bbbbbbbbbb/$start_date/g | \
+                        sed -e s/cccccccccc/$cmaq_elist[$n]/g | \
+                        sed -e s/dddddddddd/$dom/g | \
+                        sed -e s/eeeeeeeeee/$date/g | \
+                        sed -e s/ffffffffff/$cmaq_elist[$n]/g | \
+                        sed -e s/gggggggggg/false/g | \
+                        sed -e s/kkkkkkkkkk/$nday[$n]/g  | \
+                        sed -e s/hhhhhhhhhh/$gname_list[$n]/g | \
+                        sed -e s/iiiiiiiiii/$cmaq_elist[$n]/g >  run.cctm.csh
+                  endif
+               else
+                  if ($d == $nday[$n]) then
+                     cat run_cctm_nest2.csh.tmplt | \
+                        sed -e s/aaaaaaaaaa/$start_date/g | \
+                        sed -e s/bbbbbbbbbb/$start_date/g | \
+                        sed -e s/cccccccccc/$cmaq_elist[$n]/g | \
+                        sed -e s/dddddddddd/$dom/g | \
+                        sed -e s/eeeeeeeeee/$date/g | \
+                        sed -e s/ffffffffff/$cmaq_elist[$n]/g | \
+                        sed -e s/gggggggggg/false/g | \
+                        sed -e s/kkkkkkkkkk/$nday[$n]/g  | \
+                        sed -e s/hhhhhhhhhh/$gname_list[$n]/g | \
+                        sed -e s/iiiiiiiiii/$cmaq_elist[$n2]/g >  run.cctm.csh
+                   else
+                        cat run_cctm_nest2.csh.tmplt | \
+                        sed -e s/aaaaaaaaaa/$start_date/g | \
+                        sed -e s/bbbbbbbbbb/$start_date/g | \
+                        sed -e s/cccccccccc/$cmaq_elist[$n]/g | \
+                        sed -e s/dddddddddd/$dom/g | \
+                        sed -e s/eeeeeeeeee/$date/g | \
+                        sed -e s/ffffffffff/$cmaq_elist[$n]/g | \
+                        sed -e s/gggggggggg/false/g | \
+                        sed -e s/kkkkkkkkkk/$nday[$n]/g  | \
+                        sed -e s/hhhhhhhhhh/$gname_list[$n]/g | \
+                        sed -e s/iiiiiiiiii/$cmaq_elist[$n]/g >  run.cctm.csh
+                    endif
+               endif
+
+               chmod +x run.cctm.csh; ./run.cctm.csh >& log_$cmaq_elist[$n]_${dom}_cctm_day$d
+               rm -f run.bcon.csh
+               rm -f run.cctm.csh
+            endif
+            @ d++
+         end
+      endif
+   end
+   @ n++
+end
+
+cd ../
+
+echo
+
+###
+###
+###

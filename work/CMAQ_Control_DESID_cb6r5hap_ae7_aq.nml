@@ -1,0 +1,350 @@
+!------------------------------------------------------------------------------!
+! Emission Control Interface                                                   !
+!    for the                                                                   !
+! Detailed Emissions Scaling, Isolation, and Diagnostics (DESID) Module,       !
+!    part of the                                                               !
+! Community Multiscale Air Quality (CMAQ) Model                                !
+!    developed and maintained by the                                           !
+! Center for Environmental Measurement and Modeling (CEMM),                    !
+! Office of Research and Development (ORD)                                     !
+! U.S. Environmental Protection Agency (USEPA)                                 !
+!                                                                              !
+! This namelist is consistent with CMAQv5.4 (Release AUGUST 2022)              !
+!                                                                              !
+! See CMAQ User's Guide Appendix B (https://github.com/USEPA/CMAQ/blob/main/   !
+!     DOCS/Users_Guide/Appendix/CMAQ_UG_appendixB_emissions_control.md)        !
+!     and Murphy et al., Geoscientific Model Development, 14, 3407-3420,       !
+!     https://doi.org/10.5194/gmd-14-3407-2021, 2021.                          !
+!------------------------------------------------------------------------------!
+
+!------------------------------------------------------------------------------!
+! Emissions Scaling Rule Specification Component                               !
+!   Each rule is presented as a row of inputs. The syntax of the               !
+!   emissions scaling rules is the following:                                  !
+!      EM_INSTR(I) = 'Region Label', 'Stream Label', 'Emission-Species',       !
+!                     'CMAQ-Species', 'Phase/Mode', 'Scale Factor', 'Basis',   !
+!                     'Operation'                                              !
+!                                                                              !
+!    See the User's Guide for detailed definitions of each field.              !
+!                                                                              !
+!    You may confirm the effect of the (default and custom) rules below by     !
+!       inspecting the processor-dependent log files ("CTM_LOG_XXX...")        !
+!                                                                              !
+!    Note: If no rules are provided for a species, then there is no emission   !
+!       of that species.                                                       !
+!------------------------------------------------------------------------------!
+&Desid_ScalingVars
+ Desid_Max_Rules = 2000
+/
+
+&Desid_Scaling
+ Desid_Rules_nml =
+
+ ! Region      | Stream Label  |Emission | CMAQ-        |Phase/|Scale |Basis |Op  
+ !  Label      |               |Species  | Species      |Mode  |Factor|      |     
+                                                                             
+   ! Gases                                                                  
+   'EVERYWHERE', 'ALL'         ,'NO2'    ,'NO2'         ,'GAS'  ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'NO'     ,'NO'          ,'GAS'  ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'HONO'   ,'HONO'        ,'GAS'  ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'SO2'    ,'SO2'         ,'GAS'  ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'NH3'    ,'NH3'         ,'GAS'  ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'AACD'   ,'AACD'        ,'GAS'  ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'ALD2'   ,'ALD2'        ,'GAS'  ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'FORM'   ,'FORM'        ,'GAS'  ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'MEOH'   ,'MEOH'        ,'GAS'  ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'FACD'   ,'FACD'        ,'GAS'  ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'CO'     ,'CO'          ,'GAS'  ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'ALDX'   ,'ALDX'        ,'GAS'  ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'ETHA'   ,'ETHA'        ,'GAS'  ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'ETOH'   ,'ETOH'        ,'GAS'  ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'KET'    ,'KET'         ,'GAS'  ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'PAR'    ,'PAR'         ,'GAS'  ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'ACET'   ,'ACET'        ,'GAS'  ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'PRPA'   ,'PRPA'        ,'GAS'  ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'ETHY'   ,'ETHY'        ,'GAS'  ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'ETH'    ,'ETH'         ,'GAS'  ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'OLE'    ,'OLE'         ,'GAS'  ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'IOLE'   ,'IOLE'        ,'GAS'  ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'ISOP'   ,'ISOP'        ,'GAS'  ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'APIN'   ,'APIN'        ,'GAS'  ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'TERP'   ,'TERP'        ,'GAS'  ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'BENZ'   ,'BENZENE'     ,'GAS'  ,1.3 ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'TOL'    ,'TOL'         ,'GAS'  ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'XYLMN'  ,'XYLMN'       ,'GAS'  ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'NAPH'   ,'NAPH'        ,'GAS'  ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'CH4'    ,'ECH4'        ,'GAS'  ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'CL2'    ,'CL2'         ,'GAS'  ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'HCL'    ,'HCL'         ,'GAS'  ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'SESQ'   ,'SESQ'        ,'GAS'  ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'SOAALK' ,'SOAALK'      ,'GAS'  ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'        ,'ACROLEIN','ACROLEIN'    ,'GAS'  ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'    ,'ALD2_PRIMARY','ALD2_PRIMARY','GAS'  ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'    ,'FORM_PRIMARY','FORM_PRIMARY','GAS'  ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'        ,'ACROLEIN','ACRO_PRIMARY','GAS'  ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'     ,'BUTADIENE13','BUTADIENE13' ,'GAS'  ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'TOLU'   ,'TOLU'        ,'GAS'  ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'NO    ' ,'HG'          ,'GAS'  ,0.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'NO     ','HGIIGAS'     ,'GAS'  ,0.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'SULF'   ,'SULF'        ,'GAS'  ,0.  ,'UNIT','a', 
+
+   ! Optional Air Toxics in NR namelist, comment out species if the NR namelist
+   ! does not include one or more of them.
+   'EVERYWHERE', 'ALL' ,'BENAPY','ACRY_NITRILE',     'GAS'  ,0.  ,'UNIT','a',
+   'EVERYWHERE', 'ALL' ,'BENAPY','CARBONTET',            'GAS'  ,0.  ,'UNIT','a',
+   'EVERYWHERE', 'ALL' ,'BENAPY','PROPYL_DICL',     'GAS'  ,0.  ,'UNIT','a',
+   'EVERYWHERE', 'ALL' ,'BENAPY','DICL_PROPENE',   'GAS'  ,0.  ,'UNIT','a',
+   'EVERYWHERE', 'ALL' ,'BENAPY','CL4_ETHANE',      'GAS'  ,0.  ,'UNIT','a',
+   'EVERYWHERE', 'ALL' ,'BENAPY','CHCL3',                    'GAS'  ,0.  ,'UNIT','a',
+   'EVERYWHERE', 'ALL' ,'BENAPY','BR2_C2_12',            'GAS'  ,0.  ,'UNIT','a',
+   'EVERYWHERE', 'ALL' ,'BENAPY','CL2_C2_12',            'GAS'  ,0.  ,'UNIT','a',
+   'EVERYWHERE', 'ALL' ,'BENAPY','ETOX',                      'GAS'  ,0.  ,'UNIT','a',
+   'EVERYWHERE', 'ALL' ,'BENAPY','CL2_ME',                  'GAS'  ,0.  ,'UNIT','a',
+   'EVERYWHERE', 'ALL' ,'BENAPY','CL4_ETHE',              'GAS'  ,0.  ,'UNIT','a',
+   'EVERYWHERE', 'ALL' ,'BENAPY','CL3_ETHE',              'GAS'  ,0.  ,'UNIT','a',
+   'EVERYWHERE', 'ALL' ,'BENAPY','CL_ETHE',                'GAS'  ,0.  ,'UNIT','a',
+   'EVERYWHERE', 'ALL' ,'BENAPY','NAPHTHALENE',               'GAS'  ,0.  ,'UNIT','a',
+   'EVERYWHERE', 'ALL' ,'BENAPY','QUINOLINE',            'GAS'  ,0.  ,'UNIT','a',
+   'EVERYWHERE', 'ALL' ,'BENAPY','HEXMETH_DIS',     'GAS'  ,0.  ,'UNIT','a',
+   'EVERYWHERE', 'ALL' ,'BENAPY','HYDRAZINE',            'GAS'  ,0.  ,'UNIT','a',
+   'EVERYWHERE', 'ALL' ,'BENAPY','MAL_ANHYDRID',     'GAS'  ,0.  ,'UNIT','a',
+   'EVERYWHERE', 'ALL' ,'BENAPY','TOL_DIIS',              'GAS'  ,0.  ,'UNIT','a',
+   'EVERYWHERE', 'ALL' ,'BENAPY','TRIETHYLAMIN',     'GAS'  ,0.  ,'UNIT','a',
+   'EVERYWHERE', 'ALL' ,'BENAPY','DICL_BENZENE',   'GAS'  ,0.  ,'UNIT','a',
+   'EVERYWHERE', 'ALL' ,'BENAPY','ACET_NITRILE',      'GAS'  ,0.  ,'UNIT','a',
+   'EVERYWHERE', 'ALL' ,'BENAPY','XYLENE',                 'GAS'  ,0.  ,'UNIT','a',
+   'EVERYWHERE', 'ALL' ,'BENAPY','STYRENE',                'GAS'  ,0.  ,'UNIT','a',
+   'EVERYWHERE', 'ALL' ,'BENAPY','ACRYACID',           'GAS'  ,0.  ,'UNIT','a',
+   'EVERYWHERE', 'ALL' ,'BENAPY','HEXANE',                  'GAS'  ,0.  ,'UNIT','a',
+   'EVERYWHERE', 'ALL' ,'BENAPY','METHCHLORIDE',      'GAS'  ,0.  ,'UNIT','a',
+   'EVERYWHERE', 'ALL' ,'BENAPY','CARBSULFIDE',        'GAS'  ,0.  ,'UNIT','a',
+   'EVERYWHERE', 'ALL' ,'BENAPY','CHLOROPRENE',        'GAS'  ,0.  ,'UNIT','a',
+   'EVERYWHERE', 'ALL' ,'BENAPY','ETHYLBENZENE',         'GAS'  ,0.  ,'UNIT','a',
+   'EVERYWHERE', 'ALL' ,'BENAPY','BENAPY',             'GAS'  ,1.  ,'UNIT','a',
+! Inert Tracers of PAH congeners for simple exposure assessments
+   'EVERYWHERE', 'ALL' , 'BENAPY', 'PAH_000E0',          'GAS',0.0  ,'UNIT','a',
+   'EVERYWHERE', 'ALL' , 'BENAPY', 'PAH_176E5',          'GAS',0.0  ,'UNIT','a',
+   'EVERYWHERE', 'ALL' , 'BENAPY', 'PAH_880E5',          'GAS',0.0  ,'UNIT','a',
+   'EVERYWHERE', 'ALL' , 'BENAPY', 'PAH_176E4',          'GAS',0.0  ,'UNIT','a',
+   'EVERYWHERE', 'ALL' , 'BENAPY', 'PAH_176E3',          'GAS',0.0  ,'UNIT','a',
+   'EVERYWHERE', 'ALL' , 'BENAPY', 'PAH_192E3',          'GAS',0.0  ,'UNIT','a',
+   'EVERYWHERE', 'ALL' , 'BENAPY', 'PAH_101E2',          'GAS',0.0  ,'UNIT','a',
+   'EVERYWHERE', 'ALL' , 'BENAPY', 'PAH_176E2',          'GAS',0.0  ,'UNIT','a',
+   'EVERYWHERE', 'ALL' , 'BENAPY', 'PAH_114E1',          'GAS',0.0  ,'UNIT','a',
+
+   ! Default Aerosols
+   'EVERYWHERE', 'ALL'         ,'SULF'   ,'ASO4'        ,'FINE' ,1.  ,'MASS','a', 
+   'EVERYWHERE', 'ALL'         ,'PSO4'   ,'ASO4'        ,'FINE' ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'PNH4'   ,'ANH4'        ,'FINE' ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'PNO3'   ,'ANO3'        ,'FINE' ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'PCL'    ,'ACL'         ,'FINE' ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'PNA'    ,'ANA'         ,'FINE' ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'PEC'    ,'AEC'         ,'FINE' ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'PMOTHR' ,'AOTHR'       ,'FINE' ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'PFE'    ,'AFE'         ,'FINE' ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'PAL'    ,'AAL'         ,'FINE' ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'PSI'    ,'ASI'         ,'FINE' ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'PTI'    ,'ATI'         ,'FINE' ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'PCA'    ,'ACA'         ,'FINE' ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'PMG'    ,'AMG'         ,'FINE' ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'PK'     ,'AK'          ,'FINE' ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'PMN'    ,'AMN'         ,'FINE' ,1.  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'PH2O'   ,'AH2O'        ,'FINE' ,1.  ,'UNIT','a', 
+                                                        
+   ! Coarse-Mode Inorganic Ions Scaling                 
+   'EVERYWHERE', 'ALL'         ,'PMC'    ,'ADE_CORS','COARSE',0.500,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'PMC'    ,'ASO4'    ,'COARSE',0.001  ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'PMC'    ,'ANO3'    ,'COARSE',0.00048,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'PMC'    ,'ACL'     ,'COARSE',0.00145,'UNIT','a', 
+   'EVERYWHERE', 'ALL'         ,'PMC'    ,'AH2O'    ,'COARSE',0.00032,'UNIT','a', 
+
+   ! Particulate Hazardous Air Pollutants (HAPs), can comment individual aerosol 
+   ! components across mode if AE namelist does not contain them
+   'EVERYWHERE', 'ALL'         'NICKEL_F'  ,'ANI'      ,'FINE'   ,0.001  ,'UNIT','a',
+   'EVERYWHERE', 'ALL'         'NICKEL_C'  ,'ANI'      ,'COARSE' ,0.001  ,'UNIT','a',
+   'EVERYWHERE', 'ALL'         'NICKEL_F'  ,'ACR_VI'   ,'FINE'   ,0.     ,'UNIT','a',
+   'EVERYWHERE', 'ALL'         'NICKEL_C'  ,'ACR_VI'   ,'COARSE' ,0.     ,'UNIT','a',
+   'EVERYWHERE', 'ALL'         'NICKEL_F'  ,'ACR_III'  ,'FINE'   ,0.     ,'UNIT','a',
+   'EVERYWHERE', 'ALL'         'NICKEL_C'  ,'ACR_III'  ,'COARSE' ,0.     ,'UNIT','a',
+   'EVERYWHERE', 'ALL'         'NICKEL_F'  ,'ABE'      ,'FINE'   ,0.     ,'UNIT','a',
+   'EVERYWHERE', 'ALL'         'NICKEL_C'  ,'ABE'      ,'COARSE' ,0.     ,'UNIT','a',
+   'EVERYWHERE', 'ALL'         'LEAD_F'    ,'APB'      ,'FINE'   ,0.003  ,'UNIT','a',
+   'EVERYWHERE', 'ALL'         'LEAD_C'    ,'APB'      ,'COARSE' ,0.003  ,'UNIT','a',
+   'EVERYWHERE', 'ALL'         'NICKEL_F'  ,'ADE_OTHR' ,'FINE'   ,0.     ,'UNIT','a',
+   'EVERYWHERE', 'ALL'         'NICKEL_F'  ,'ADE_EC'   ,'FINE'   ,0.     ,'UNIT','a',
+   'EVERYWHERE', 'ALL'         'NICKEL_F'  ,'ADE_OC'   ,'FINE'   ,0.     ,'UNIT','a',
+   'EVERYWHERE', 'ALL'         'NICKEL_F'  ,'ADE_NO3'  ,'FINE'   ,0.     ,'UNIT','a',
+   'EVERYWHERE', 'ALL'         'NICKEL_F'  ,'ADE_SO4'  ,'FINE'   ,0.     ,'UNIT','a',
+   'EVERYWHERE', 'ALL'         'NICKEL_F'  ,'ADE_CORS' ,'COARSE' ,0.     ,'UNIT','a',
+   'EVERYWHERE', 'ALL'         'CADMIUM_F' ,'ACD'      ,'FINE'   ,0.001  ,'UNIT','a',
+   'EVERYWHERE', 'ALL'         'CADMIUM_C' ,'ACD'      ,'COARSE' ,0.001  ,'UNIT','a',
+   'EVERYWHERE', 'ALL'         'NICKEL_F'  ,'AMN_HAPS' ,'FINE'   ,0.     ,'UNIT','a',
+   'EVERYWHERE', 'ALL'         'NICKEL_F'  ,'AMN_HAPS' ,'COARSE' ,0.     ,'UNIT','a',
+   'EVERYWHERE', 'ALL'         'ARSENIC_F' ,'AAS'      ,'FINE'   ,0.003  ,'UNIT','a',
+   'EVERYWHERE', 'ALL'         'ARSENIC_C' ,'AAS'      ,'COARSE' ,0.003  ,'UNIT','a',
+   'EVERYWHERE', 'ALL'         'NICKEL_F'  ,'APHG'     ,'FINE'   ,0.     ,'UNIT','a',
+
+   ! Fine-Mode Primary Organic Aerosol Scaling
+   ! --> Nonvolatile POA
+    'EVERYWHERE', 'ALL'         ,'POC'    ,'APOC'       ,'FINE',0.   ,'MASS','a', 
+    'EVERYWHERE', 'ALL'         ,'PNCOM'  ,'APNCOM'     ,'FINE',0.   ,'MASS','a', 
+   ! --> Semivolatile POA (see CMAQ User's Guide Appendix B.2.2.1)
+    'EVERYWHERE', 'ALL'         ,'POC'    ,'VSVPO1'     ,'GAS' ,0.045,'MASS','a', 
+    'EVERYWHERE', 'ALL'         ,'PNCOM'  ,'VSVPO1'     ,'GAS' ,0.045,'MASS','a', 
+    'EVERYWHERE', 'ALL'         ,'POC'    ,'VSVPO2'     ,'GAS' ,0.14 ,'MASS','a', 
+    'EVERYWHERE', 'ALL'         ,'PNCOM'  ,'VSVPO2'     ,'GAS' ,0.14 ,'MASS','a', 
+    'EVERYWHERE', 'ALL'         ,'POC'    ,'VSVPO3'     ,'GAS' ,0.18 ,'MASS','a', 
+    'EVERYWHERE', 'ALL'         ,'PNCOM'  ,'VSVPO3'     ,'GAS' ,0.18 ,'MASS','a', 
+    'EVERYWHERE', 'ALL'         ,'POC'    ,'VIVPO1'     ,'GAS' ,0.50 ,'MASS','a', 
+    'EVERYWHERE', 'ALL'         ,'PNCOM'  ,'VIVPO1'     ,'GAS' ,0.50 ,'MASS','a', 
+    'EVERYWHERE', 'ALL'         ,'POC'    ,'ALVPO1'     ,'FINE',0.09 ,'MASS','a', 
+    'EVERYWHERE', 'ALL'         ,'PNCOM'  ,'ALVPO1'     ,'FINE',0.09 ,'MASS','a', 
+    'EVERYWHERE', 'ALL'         ,'POC'    ,'ASVPO1'     ,'FINE',0.045,'MASS','a', 
+    'EVERYWHERE', 'ALL'         ,'PNCOM'  ,'ASVPO1'     ,'FINE',0.045,'MASS','a', 
+   
+   ! pcSOA is a CMAQ species introduced to account for missing pathways for SOA
+   ! formation from combustion sources. It accounts for IVOC oxidation as well as 
+   ! other phenomena (Murphy et al., ACP, 2017). It was parameterized based on data
+   ! primarily from Los Angeles, where vehicle exhaust continues to dominate.
+    'EVERYWHERE', 'ALL'          ,'POC'   ,'PCVOC'      ,'GAS' ,6.579,'MASS','a', 
+    'EVERYWHERE', 'ALL'          ,'PNCOM' ,'PCVOC'      ,'GAS' ,6.579,'MASS','a', 
+
+   ! However, the added pcSOA is probably inappropriate for Fire sources, especially
+   ! in its current configuration. This pathway should be zeroed out for all fire
+   ! and wood-burning related sources.
+    'EVERYWHERE', 'PT_FIRES'     ,'ALL'   ,'PCVOC'      ,'GAS' ,0.0  ,'MASS','o', 
+    'EVERYWHERE', 'PT_RXFIRES'   ,'ALL'   ,'PCVOC'      ,'GAS' ,0.0  ,'MASS','o', 
+    'EVERYWHERE', 'PT_WILDFIRES' ,'ALL'   ,'PCVOC'      ,'GAS' ,0.0  ,'MASS','o', 
+    'EVERYWHERE', 'PT_AGFIRES'   ,'ALL'   ,'PCVOC'      ,'GAS' ,0.0  ,'MASS','o', 
+    'EVERYWHERE', 'PT_OTHFIRES'  ,'ALL'   ,'PCVOC'      ,'GAS' ,0.0  ,'MASS','o', 
+    'EVERYWHERE', 'PT_FIRES_MXCA','ALL'   ,'PCVOC'      ,'GAS' ,0.0  ,'MASS','o', 
+    'EVERYWHERE', 'GR_RES_FIRES' ,'ALL'   ,'PCVOC'      ,'GAS' ,0.0  ,'MASS','o', 
+   
+   ! Wind-Blown Dust and Sea Spray Scaling
+   ! Fine Components
+   'EVERYWHERE', 'ALL'    ,'PMFINE_LVPO1','ALVPO1'      ,'FINE',1.   ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'    ,'PMFINE_LVOO1','ALVOO1'      ,'FINE',1.   ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'    ,'PMFINE_SO4'  ,'ASO4'        ,'FINE',1.   ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'    ,'PMFINE_NO3'  ,'ANO3'        ,'FINE',1.   ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'    ,'PMFINE_CL'   ,'ACL'         ,'FINE',1.   ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'    ,'PMFINE_NH4'  ,'ANH4'        ,'FINE',1.   ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'    ,'PMFINE_NA'   ,'ANA'         ,'FINE',1.   ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'    ,'PMFINE_CA'   ,'ACA'         ,'FINE',1.   ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'    ,'PMFINE_MG'   ,'AMG'         ,'FINE',1.   ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'    ,'PMFINE_K'    ,'AK'          ,'FINE',1.   ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'    ,'PMFINE_FE'   ,'AFE'         ,'FINE',1.   ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'    ,'PMFINE_AL'   ,'AAL'         ,'FINE',1.   ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'    ,'PMFINE_SI'   ,'ASI'         ,'FINE',1.   ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'    ,'PMFINE_TI'   ,'ATI'         ,'FINE',1.   ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'    ,'PMFINE_MN'   ,'AMN'         ,'FINE',1.   ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'    ,'PMFINE_H2O'  ,'AH2O'        ,'FINE',1.   ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'    ,'PMFINE_OTHR' ,'AOTHR'       ,'FINE',1.   ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'    ,'PMFINE_CR_III'  ,'ACR_III'  ,'FINE',1.   ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'    ,'PMFINE_CR_VI'   ,'ACR_VI'   ,'FINE',1.   ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'    ,'PMFINE_NI'      ,'ANI'      ,'FINE',1.   ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'    ,'PMFINE_AS'      ,'AAS'      ,'FINE',1.   ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'    ,'PMFINE_BE'      ,'ABE'      ,'FINE',1.   ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'    ,'PMFINE_PHG'     ,'APHG'     ,'FINE',1.   ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'    ,'PMFINE_PB'      ,'APB'      ,'FINE',1.   ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'    ,'PMFINE_CD'      ,'ACD'      ,'FINE',1.   ,'UNIT','a', 
+   'EVERYWHERE', 'ALL'    ,'PMFINE_MN_HAPS' ,'AMN_HAPS' ,'FINE',1.   ,'UNIT','a', 
+
+    ! Wind-Blown Dust and Sea Spray Scaling
+   ! Coarse Components
+   'EVERYWHERE', 'ALL'    ,'PMCOARSE_SO4','ASO4'      ,'COARSE',0.8      ,'UNIT','a',
+   'EVERYWHERE', 'ALL'    ,'PMCOARSE_NO3','ANO3'      ,'COARSE',0.8      ,'UNIT','a',
+   'EVERYWHERE', 'ALL'    ,'PMCOARSE_CL' ,'ACL'       ,'COARSE',0.8      ,'UNIT','a',
+   'EVERYWHERE', 'ALL'    ,'PMCOARSE_H2O','AH2O'      ,'COARSE',0.8      ,'UNIT','a',
+   'EVERYWHERE', 'ALL'   ,'PMCOARSE_SOIL','ASOIL'     ,'COARSE',0.8      ,'UNIT','a',
+   'EVERYWHERE', 'ALL' ,'PMCOARSE_SEACAT','ASEACAT'   ,'COARSE',0.8    ,'UNIT','a',
+   'EVERYWHERE', 'ALL'    ,'PMCOARSE_CR_III'  ,'ACR_III'  ,'COARSE',0.8  ,'UNIT','a',
+   'EVERYWHERE', 'ALL'    ,'PMCOARSE_CR_VI'   ,'ACR_VI'   ,'COARSE',0.8 ,'UNIT','a',
+   'EVERYWHERE', 'ALL'    ,'PMCOARSE_NI'      ,'ANI'      ,'COARSE',0.8 ,'UNIT','a',
+   'EVERYWHERE', 'ALL'    ,'PMCOARSE_AS'      ,'AAS'      ,'COARSE',0.8   ,'UNIT','a',
+   'EVERYWHERE', 'ALL'    ,'PMCOARSE_BE'      ,'ABE'      ,'COARSE',0.8   ,'UNIT','a',
+   'EVERYWHERE', 'ALL'    ,'PMCOARSE_PHG'     ,'APHG'     ,'COARSE',0.8   ,'UNIT','a',
+   'EVERYWHERE', 'ALL'    ,'PMCOARSE_PB'      ,'APB'      ,'COARSE',0.8   ,'UNIT','a',
+   'EVERYWHERE', 'ALL'    ,'PMCOARSE_CD'      ,'ACD'      ,'COARSE',0.8   ,'UNIT','a',
+   'EVERYWHERE', 'ALL'    ,'PMCOARSE_MN_HAPS' ,'AMN_HAPS' ,'COARSE',0.8   ,'UNIT','a',
+
+   'EVERYWHERE' , 'EMEP_SNAP01' ,'ALL' ,'ALL' ,'FINE',1.6 ,'UNIT','m',
+   'EVERYWHERE' , 'EMEP_SNAP02' ,'ALL' ,'ALL' ,'FINE',1.6 ,'UNIT','m',
+   'EVERYWHERE' , 'EMEP_SNAP03' ,'ALL' ,'ALL' ,'FINE',1.6 ,'UNIT','m',
+   'EVERYWHERE' , 'EMEP_SNAP04' ,'ALL' ,'ALL' ,'FINE',1.6 ,'UNIT','m',
+   'EVERYWHERE' , 'EMEP_SNAP05' ,'ALL' ,'ALL' ,'FINE',1.6 ,'UNIT','m',
+   'EVERYWHERE' , 'EMEP_SNAP06' ,'ALL' ,'ALL' ,'FINE',1.6 ,'UNIT','m',
+   'EVERYWHERE' , 'EMEP_SNAP07' ,'ALL' ,'ALL' ,'FINE',1.6 ,'UNIT','m',
+   'EVERYWHERE' , 'EMEP_SNAP08' ,'ALL' ,'ALL' ,'FINE',1.6 ,'UNIT','m',
+   'EVERYWHERE' , 'EMEP_SNAP09' ,'ALL' ,'ALL' ,'FINE',1.6 ,'UNIT','m',
+   'EVERYWHERE' , 'EMEP_SNAP10' ,'ALL' ,'ALL' ,'FINE',1.6 ,'UNIT','m',
+
+   'EVERYWHERE' , 'EMEP_SNAP01' ,'ALL' ,'ALL' ,'COARSE',0.4 ,'UNIT','m',
+   'EVERYWHERE' , 'EMEP_SNAP02' ,'ALL' ,'ALL' ,'COARSE',0.4 ,'UNIT','m',
+   'EVERYWHERE' , 'EMEP_SNAP03' ,'ALL' ,'ALL' ,'COARSE',0.4 ,'UNIT','m',
+   'EVERYWHERE' , 'EMEP_SNAP04' ,'ALL' ,'ALL' ,'COARSE',0.4 ,'UNIT','m',
+   'EVERYWHERE' , 'EMEP_SNAP05' ,'ALL' ,'ALL' ,'COARSE',0.4 ,'UNIT','m',
+   'EVERYWHERE' , 'EMEP_SNAP06' ,'ALL' ,'ALL' ,'COARSE',0.4 ,'UNIT','m',
+   'EVERYWHERE' , 'EMEP_SNAP07' ,'ALL' ,'ALL' ,'COARSE',0.4 ,'UNIT','m',
+   'EVERYWHERE' , 'EMEP_SNAP08' ,'ALL' ,'ALL' ,'COARSE',0.4 ,'UNIT','m',
+   'EVERYWHERE' , 'EMEP_SNAP09' ,'ALL' ,'ALL' ,'COARSE',0.4 ,'UNIT','m',
+   'EVERYWHERE' , 'EMEP_SNAP10' ,'ALL' ,'ALL' ,'COARSE',0.4 ,'UNIT','m',
+  
+   'EVERYWHERE' , 'BIOGENIC' ,'ALL' ,'ALL' ,'ALL',1.50 ,'UNIT','m', 
+   'NIRELAND'   , 'ALL'      , 'NOX', 'NOX', 'GAS', 2, 'UNIT', 'm' 
+   'NIRELAND', 'ALL'         ,'SULF'   ,'ASO4'        ,'FINE' ,1.6  ,'MASS','m',
+   'NIRELAND', 'ALL'         ,'PSO4'   ,'ASO4'        ,'FINE' ,1.6  ,'UNIT','m',
+   'NIRELAND', 'ALL'         ,'PNH4'   ,'ANH4'        ,'FINE' ,1.6  ,'UNIT','m',
+   'NIRELAND', 'ALL'         ,'PNO3'   ,'ANO3'        ,'FINE' ,1.6  ,'UNIT','m',
+   'NIRELAND', 'ALL'         ,'PCL'    ,'ACL'         ,'FINE' ,1.6  ,'UNIT','m',
+   'NIRELAND', 'ALL'         ,'PNA'    ,'ANA'         ,'FINE' ,1.6  ,'UNIT','m',
+   'NIRELAND', 'ALL'         ,'PEC'    ,'AEC'         ,'FINE' ,1.6  ,'UNIT','m',
+   'NIRELAND', 'ALL'         ,'PMOTHR' ,'AOTHR'       ,'FINE' ,1.6  ,'UNIT','m',
+   'NIRELAND', 'ALL'         ,'PFE'    ,'AFE'         ,'FINE' ,1.6  ,'UNIT','m',
+   'NIRELAND', 'ALL'         ,'PAL'    ,'AAL'         ,'FINE' ,1.6  ,'UNIT','m',
+   'NIRELAND', 'ALL'         ,'PSI'    ,'ASI'         ,'FINE' ,1.6  ,'UNIT','m',
+   'NIRELAND', 'ALL'         ,'PTI'    ,'ATI'         ,'FINE' ,1.6  ,'UNIT','m',
+   'NIRELAND', 'ALL'         ,'PCA'    ,'ACA'         ,'FINE' ,1.6  ,'UNIT','m',
+   'NIRELAND', 'ALL'         ,'PMG'    ,'AMG'         ,'FINE' ,1.6  ,'UNIT','m',
+   'NIRELAND', 'ALL'         ,'PK'     ,'AK'          ,'FINE' ,1.6  ,'UNIT','m',
+   'NIRELAND', 'ALL'         ,'PMN'    ,'AMN'         ,'FINE' ,1.6  ,'UNIT','m',
+   'NIRELAND', 'ALL'         ,'PH2O'   ,'AH2O'        ,'FINE' ,1.6  ,'UNIT','m',
+
+   'LONDON' ,  'NAEI_SNAP08_NRMM' ,'NOX' ,'NOX' ,'GAS',0.5 ,'UNIT','m',
+   'LONDON' ,  'POINT' ,'NOX' ,'NOX' ,'GAS',0.58 ,'UNIT','m',
+   'KUT', 'NAEI_SNAP02_COM', 'NOX', 'NOX', 'GAS', 0.638064, 'UNIT', 'm'
+   'CRY', 'NAEI_SNAP02_COM', 'NOX', 'NOX', 'GAS', 0.546584, 'UNIT', 'm'
+   'BML', 'NAEI_SNAP02_COM', 'NOX', 'NOX', 'GAS', 0.695586, 'UNIT', 'm'
+   'HNS', 'NAEI_SNAP02_COM', 'NOX', 'NOX', 'GAS', 0.563962, 'UNIT', 'm'
+   'EAL', 'NAEI_SNAP02_COM', 'NOX', 'NOX', 'GAS', 0.869439, 'UNIT', 'm'
+   'HAV', 'NAEI_SNAP02_COM', 'NOX', 'NOX', 'GAS', 0.833798, 'UNIT', 'm'
+   'HLD', 'NAEI_SNAP02_COM', 'NOX', 'NOX', 'GAS', 1.0,      'UNIT', 'm'
+   'HRW', 'NAEI_SNAP02_COM', 'NOX', 'NOX', 'GAS', 0.471392, 'UNIT', 'm'
+   'BRT', 'NAEI_SNAP02_COM', 'NOX', 'NOX', 'GAS', 0.758641, 'UNIT', 'm'
+   'BNT', 'NAEI_SNAP02_COM', 'NOX', 'NOX', 'GAS', 0.571726, 'UNIT', 'm'
+   'LBH', 'NAEI_SNAP02_COM', 'NOX', 'NOX', 'GAS', 0.813356, 'UNIT', 'm'
+   'SWK', 'NAEI_SNAP02_COM', 'NOX', 'NOX', 'GAS', 0.651191, 'UNIT', 'm'
+   'LSH', 'NAEI_SNAP02_COM', 'NOX', 'NOX', 'GAS', 0.446120, 'UNIT', 'm'
+   'GWC', 'NAEI_SNAP02_COM', 'NOX', 'NOX', 'GAS', 0.847903, 'UNIT', 'm'
+   'BXY', 'NAEI_SNAP02_COM', 'NOX', 'NOX', 'GAS', 0.931933, 'UNIT', 'm'
+   'ENF', 'NAEI_SNAP02_COM', 'NOX', 'NOX', 'GAS', 0.859073, 'UNIT', 'm'
+   'WAF', 'NAEI_SNAP02_COM', 'NOX', 'NOX', 'GAS', 0.612176, 'UNIT', 'm'
+   'RDB', 'NAEI_SNAP02_COM', 'NOX', 'NOX', 'GAS', 0.518881, 'UNIT', 'm'
+   'STN', 'NAEI_SNAP02_COM', 'NOX', 'NOX', 'GAS', 0.712741, 'UNIT', 'm'
+   'RUT', 'NAEI_SNAP02_COM', 'NOX', 'NOX', 'GAS', 0.447074, 'UNIT', 'm'
+   'MTN', 'NAEI_SNAP02_COM', 'NOX', 'NOX', 'GAS', 0.507517, 'UNIT', 'm'
+   'WND', 'NAEI_SNAP02_COM', 'NOX', 'NOX', 'GAS', 0.580186, 'UNIT', 'm'
+   'HMF', 'NAEI_SNAP02_COM', 'NOX', 'NOX', 'GAS', 0.529264, 'UNIT', 'm'
+   'KNC', 'NAEI_SNAP02_COM', 'NOX', 'NOX', 'GAS', 0.668673, 'UNIT', 'm'
+   'WST', 'NAEI_SNAP02_COM', 'NOX', 'NOX', 'GAS', 0.465478, 'UNIT', 'm'
+   'CMD', 'NAEI_SNAP02_COM', 'NOX', 'NOX', 'GAS', 0.676426, 'UNIT', 'm'
+   'TWH', 'NAEI_SNAP02_COM', 'NOX', 'NOX', 'GAS', 0.579223, 'UNIT', 'm'
+   'ISL', 'NAEI_SNAP02_COM', 'NOX', 'NOX', 'GAS', 0.456474, 'UNIT', 'm'
+   'HKY', 'NAEI_SNAP02_COM', 'NOX', 'NOX', 'GAS', 0.467322, 'UNIT', 'm'
+   'HRG', 'NAEI_SNAP02_COM', 'NOX', 'NOX', 'GAS', 0.680309, 'UNIT', 'm'
+   'NWM', 'NAEI_SNAP02_COM', 'NOX', 'NOX', 'GAS', 1.0,      'UNIT', 'm'
+   'BGD', 'NAEI_SNAP02_COM', 'NOX', 'NOX', 'GAS', 1.0,      'UNIT', 'm'
+   'COL', 'NAEI_SNAP02_COM', 'NOX', 'NOX', 'GAS', 0.409074, 'UNIT', 'm'
+   
+/
+
+

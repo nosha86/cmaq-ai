@@ -19,18 +19,18 @@
  # may, on the other hand, be outside the repository if the user has 
  # created a separate project directory where they wish to put build-
  # and run-scripts as well as executables.
- setenv CMAQ_HOME $cwd
+ setenv CMAQ_HOME `pwd`
 
  # CMAQ_REPO - this is always the location of the CMAQ repository that
  # the user will pull from to create exectuables. If the user is building
  # CMAQ inside the repository then it will be equal to CMAQ_HOME. If not,
  # the user must supply an alternative folder locaiton.
- setenv CMAQ_REPO $CMAQ_HOME
+ setenv CMAQ_REPO /gpfs/shared/nodha/defra/cmaq/v5.4.tmplt_mpi2019.8.254_amd/subsys
 
  # CMAQ_DATA - this may be where the input data are located. It may be a 
  # symbolic link to another location on the system, but it should be
  # provided here 
- setenv CMAQ_DATA $CMAQ_HOME/data
+ setenv CMAQ_DATA $CMAQ_HOME/../store_io
  if ( ! -d $CMAQ_DATA ) mkdir -p $CMAQ_DATA
 
  cd $CMAQ_HOME
@@ -85,26 +85,27 @@
         setenv WRF_ARCH # [1-75]  
     
         #> I/O API, netCDF, and MPI Library Locations -- used in CMAQ
-        setenv IOAPI_INCL_DIR   ioapi_inc_intel             #> I/O API include header files
-        setenv IOAPI_LIB_DIR    ioapi_lib_intel             #> I/O API libraries
-        setenv NETCDF_LIB_DIR   netcdf_lib_intel            #> netCDF C directory path
-        setenv NETCDF_INCL_DIR  netcdf_inc_intel            #> netCDF C directory path
-        setenv NETCDFF_LIB_DIR  netcdff_lib_intel           #> netCDF Fortran directory path
-        setenv NETCDFF_INCL_DIR netcdff_inc_intel           #> netCDF Fortran directory path
-        setenv MPI_INCL_DIR     mpi_incl_intel              #> MPI Include directory path
-        setenv MPI_LIB_DIR      mpi_lib_intel               #> MPI Lib directory path
-    
+        setenv IOAPI_INCL_DIR   /gpfs/shared/nosha/defra/bin/ioapi_large/fixed_src    #> I/O API include header files
+        setenv IOAPI_LIB_DIR    /gpfs/shared/nosha/defra/bin/ioapi_large/Linux2_x86_64ifortmpi    #> I/O API libraries
+        setenv NETCDF_LIB_DIR   /gpfs/easybuild/prod/software/netCDF/4.9.2-iimpi-2023a/lib64   #> netCDF C directory
+        setenv NETCDF_INCL_DIR  /gpfs/easybuild/prod/software/netCDF/4.9.2-iimpi-2023a/include   #> netCDF C directory path
+        setenv NETCDFF_LIB_DIR  /gpfs/easybuild/prod/software/netCDF-Fortran/4.6.1-iimpi-2023a/lib  #> netCDF Fortran directory path
+        setenv NETCDFF_INCL_DIR /gpfs/easybuild/prod/software/netCDF-Fortran/4.6.1-iimpi-2023a/include #> netCDF Fortran directory path
+        setenv MPI_LIB_DIR      /gpfs/easybuild/prod/software/impi/2021.9.0-intel-compilers-2023.1.0/mpi/2021.9.0/lib    #> MPI directory path
+        setenv MPI_INCL_DIR     /gpfs/easybuild/prod/software/impi/2021.9.0-intel-compilers-2023.1.0/mpi/2021.9.0/include
+   
+ 
         #> Compiler Aliases and Flags
         #> set the compiler flag -qopt-report=5 to get a model optimization report in the build directory with the optrpt extension
         setenv myFC mpiifort
         setenv myCC icc       
-        setenv myFSTD "-O3 -fno-alias -mp1 -fp-model source -ftz -simd -align all -xHost -vec-guard-write -unroll-aggressive"
+        setenv myFSTD "-O3 -fno-alias -mp1 -fp-model source -ftz -simd -align all -march=core-avx2 -vec-guard-write -unroll-aggressive"
         setenv myDBG  "-O0 -g -check bounds -check uninit -fpe0 -fno-alias -ftrapuv -traceback"
         setenv myLINK_FLAG #"-qopenmp-simd" openMP not supported w/ CMAQ
         setenv myFFLAGS "-fixed -132"
         setenv myFRFLAGS "-free"
         setenv myCFLAGS "-O2"
-        setenv extra_lib ""
+        setenv extra_lib "-lcurl"
     
         breaksw
     
@@ -190,7 +191,7 @@
 #===============================================================================
  
 #> I/O API, netCDF, and MPI libraries
- setenv netcdf_lib "-lnetcdf"  #> -lnetcdff -lnetcdf for netCDF v4.2.0 and later
+ setenv netcdf_lib "-lnetcdff -lnetcdf"  #> -lnetcdff -lnetcdf for netCDF v4.2.0 and later
  setenv netcdff_lib "-lnetcdff"
  setenv ioapi_lib "-lioapi"
  setenv pnetcdf_lib "-lpnetcdf"
