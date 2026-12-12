@@ -1,1 +1,3 @@
 Prior v0.1 native inference, mock Fortran driver, synthetic model export and schema guard tests passed. The v0.2 repository-specific build and template integration is source-reviewed only; HX1 compilation, real EBI extraction, accuracy, mass conservation and speedup remain unverified. The HAP/ISAM production configuration is intentionally unsupported for AI replacement. Never use the pilot for compliance until validated.
+
+2026-12-12: native library and mock driver compiled again with GNU compilers; original/training state preservation and 4-record extraction/prepare test passed. GitHub source and exact BLDMAKE linker rule inspected; all three CCTM template anchors checked before committing. No tcsh/Intel MPI runtime or HX1 model datasets were available here.

@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 #PBS -lwalltime=240:00:00
 #PBS -lselect=2:ncpus=64:mpiprocs=64:mem=500gb
 
@@ -6,6 +6,7 @@ source /etc/profile.d/modules.sh
 module load netCDF/4.9.2-iimpi-2023a
 module load netCDF-Fortran/4.6.1-iimpi-2023a
 
-cd /gpfs/shared/nosha/defra/cmaq/v5.4_aaaaaaaaaa.bbbbbbbbbb
-
-./superrun.csh
+# Set CMAQ_AI_WORK_ROOT to an isolated, rendered episode copy for concurrent jobs.
+export CMAQ_AI_ROOT=/gpfs/shared/nosha/defra/cmaq_ai/v5.4.tmplt_mpi2019.8.254_amd
+cd "${CMAQ_AI_WORK_ROOT:-$CMAQ_AI_ROOT}" || exit 2
+exec ./superrun.csh

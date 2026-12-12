@@ -84,3 +84,10 @@ Anaconda3-*.sh
 *.stackdump
 *.tmp
 *.log
+
+# CMAQ-AI generated data and native builds
+/CMAQ_AI/build/
+/CMAQ_AI/data/
+/CMAQ_AI/prepared/
+/CMAQ_AI/models/
+**/__pycache__/

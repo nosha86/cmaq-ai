@@ -1,4 +1,4 @@
-#!/bin/csh
+#!/bin/bash
 #PBS -lwalltime=48:00:00
 #PBS -lselect=1:ncpus=64:mpiprocs=64:ompthreads=1:mem=400gb:cpu_type=rome
 
@@ -8,10 +8,11 @@ module load tools/prod
 module load netCDF/4.9.2-iimpi-2023a
 module load netCDF-Fortran/4.6.1-iimpi-2023a
 
-export OMP_NUM_THREADS=2
+export OMP_NUM_THREADS=1
 export MKL_DEBUG_CPU_TYPE=5
 export MKL_ENABLE_INSTRUCTIONS=AVX2
 
-cd /rds/general/user/nassareh/home/main/mrc_funded/cmaq_2021/v5.4_aaaaaaaaaa.bbbbbbbbbb
-
-./superrun.csh
+# Set CMAQ_AI_WORK_ROOT to an isolated, rendered episode copy for concurrent jobs.
+export CMAQ_AI_ROOT=/gpfs/shared/nosha/defra/cmaq_ai/v5.4.tmplt_mpi2019.8.254_amd
+cd "${CMAQ_AI_WORK_ROOT:-$CMAQ_AI_ROOT}" || exit 2
+exec ./superrun.csh
