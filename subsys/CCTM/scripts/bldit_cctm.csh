@@ -24,8 +24,12 @@
  endif
  
 #> Source the config.cmaq file to set the build environment
- cd ../..
+ cd /gpfs/shared/nosha/defra/cmaq_ai/v5.4.tmplt_mpi2019.8.254_amd
  source ./config_cmaq.csh
+ set AI_BUILD = N
+ if ( $?CMAQ_AI_BUILD ) then
+    if ( "$CMAQ_AI_BUILD" == "Y" ) set AI_BUILD = Y
+ endif
 
  set echo
 
@@ -45,6 +49,7 @@ set CompileBLDMAKE                     #> Recompile the BLDMAKE utility from sou
 set CopySrc                            #> copy the source files into the build directory
 #set CopySrcTree                       #> copy the source files and directory tree into the build directory
 #set MakeFileOnly                      #> uncomment to build a Makefile, but do not compile; 
+ if ( "$AI_BUILD" == "Y" ) set MakeFileOnly
                                        #>   comment out to compile the model (default if not set)
 #set build_mech                        #> uncomment to build mechanism source code files using the 
                                        #>   chemmech utility.
@@ -97,6 +102,7 @@ set make_options = "-j"                #> additional options for make command if
  endif
  
  set EXEC  = CCTM_${VRSN}.exe          #> executable name
+ if ( "$AI_BUILD" == "Y" ) set EXEC = CCTM_v54_AI.exe
  set CFG   = CCTM_${VRSN}.cfg          #> configuration file name
 
  if ( $?build_twoway ) then            # WRF Version used for WRF-CMAQ Model (must be v4.4+)
@@ -132,6 +138,13 @@ set make_options = "-j"                #> additional options for make command if
                                             #>     (see $CMAQ_MODEL/CCTM/src/phot)
 
  setenv Mechanism cb6r5hap_ae7_aq              #> chemical mechanism (see $CMAQ_MODEL/CCTM/src/MECHS) 
+ if ( "$AI_BUILD" == "Y" ) then
+    if ( $?ISAM_CCTM || $?DDM3D_CCTM || $?build_twoway ) then
+       echo "CMAQ-AI: build requires offline CCTM without ISAM/DDM."
+       exit 2
+    endif
+    setenv Mechanism cb6r5_ae7_aq
+ endif
  set ModMech   = MECHS/${Mechanism}
 
  if ( ${Mechanism} =~ *ae7* ) then          #> ae7 family of aero and cloud chem
@@ -358,8 +371,15 @@ set make_options = "-j"                #> additional options for make command if
  endif
 
 
+ if ( "$AI_BUILD" == "Y" ) then
+    set Bld = $CMAQ_AI_ROOT/CMAQ_AI/build/BLD_CCTM_v54_${compilerString}
+    if ( -e "$Bld" ) then
+       echo "CMAQ-AI: archive $Bld before rebuilding."
+       exit 2
+    endif
+ endif
  if ( ! -e "$Bld" ) then
-    mkdir $Bld
+    mkdir -p $Bld
  else
     if ( ! -d "$Bld" ) then
        echo "   *** target exists, but not a directory ***"
@@ -377,7 +397,7 @@ set make_options = "-j"                #> additional options for make command if
 
  #Test with xlib commented out
  if ( $?ParOpt ) then
-    set ICL_MPI   = .  #$xLib_Base/$xLib_3
+     set ICL_MPI = $MPI_INCL_DIR
  endif
 
 
@@ -442,7 +462,7 @@ set make_options = "-j"                #> additional options for make command if
  endif
 
  # Retrieve git repository sha ID for this source code version
- set shaID   = `git --git-dir=${CMAQ_REPO}/.git rev-parse --short=10 HEAD`
+ set shaID   = `git -C ${CMAQ_AI_ROOT} rev-parse --short=10 HEAD`
  if ( $? != 0 ) then
     set shaID   = "not_a_repo"
  endif
@@ -758,7 +778,8 @@ set Cfile = ${Bld}/${CFG}.bld      # Config Filename
  endif
 
 #> Run BLDMAKE with source code in build directory
- $Blder $bld_flags $Cfile   
+ $Blder $bld_flags $Cfile
+ if ( $status != 0 ) exit 1
 
 #> Rename Makefile to specify compiler option and link back to Makefile
  if ( ! $?build_twoway ) then
@@ -780,6 +801,18 @@ set Cfile = ${Bld}/${CFG}.bld      # Config Filename
     mv $Bld/${CFG} $Bld/${CFG}.old
  endif
  mv ${CFG}.bld $Bld/${CFG}
+
+ if ( "$AI_BUILD" == "Y" ) then
+    set ai_pkg = $CMAQ_AI_ROOT/CMAQ_AI
+    python3 "$ai_pkg/scripts/patch_cmaq.py" "$Bld/hrdriver.F" --apply
+    if ( $status != 0 ) exit 1
+    python3 "$ai_pkg/scripts/patch_makefile.py" "$Bld/Makefile" "$ai_pkg/build" --apply
+    if ( $status != 0 ) exit 1
+    make -j 8
+    if ( $status != 0 ) exit 1
+    if ( ! -x "$Bld/CCTM_v54_AI.exe" ) exit 1
+    echo "CMAQ-AI executable: $Bld/CCTM_v54_AI.exe"
+ endif
 
 #> If Building WRF-CMAQ, download WRF, download auxillary files and build
 #> model

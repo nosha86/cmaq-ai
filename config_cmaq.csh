@@ -25,12 +25,34 @@
  # the user will pull from to create exectuables. If the user is building
  # CMAQ inside the repository then it will be equal to CMAQ_HOME. If not,
  # the user must supply an alternative folder locaiton.
- setenv CMAQ_REPO /gpfs/shared/nodha/defra/cmaq/v5.4.tmplt_mpi2019.8.254_amd/subsys
+ setenv CMAQ_AI_ROOT /gpfs/shared/nosha/defra/cmaq_ai/v5.4.tmplt_mpi2019.8.254_amd
+ setenv CMAQ_REPO ${CMAQ_AI_ROOT}/subsys
 
  # CMAQ_DATA - this may be where the input data are located. It may be a 
  # symbolic link to another location on the system, but it should be
  # provided here 
  setenv CMAQ_DATA $CMAQ_HOME/../store_io
+ # Independent pilot I/O tree, shared by CCTM, ICON and BCON.
+ if ( $?CMAQ_AI_MODE ) then
+    if ( "$CMAQ_AI_MODE" != "ORIGINAL" ) then
+       if ( ! $?CMAQ_AI_IO_ROOT ) then
+          echo "CMAQ-AI: set CMAQ_AI_IO_ROOT to a separate pilot I/O tree."
+          exit 2
+       endif
+       if ( ! -d "$CMAQ_AI_IO_ROOT/in" || ! -d "$CMAQ_AI_IO_ROOT/out" ) then
+          echo "CMAQ-AI: pilot root must contain in and out directories."
+          exit 2
+       endif
+       set ai_io_real = `readlink -f "$CMAQ_AI_IO_ROOT"`
+       set ai_out_real = `readlink -f "$CMAQ_AI_IO_ROOT/out"`
+       set ai_prod_real = `readlink -f "$CMAQ_DATA/out"`
+       if ( "$ai_out_real" != "$ai_io_real/out" || "$ai_out_real" == "$ai_prod_real" ) then
+          echo "CMAQ-AI: pilot out must be independent of production, not a symlink."
+          exit 2
+       endif
+       setenv CMAQ_DATA "$ai_io_real"
+    endif
+ endif
  if ( ! -d $CMAQ_DATA ) mkdir -p $CMAQ_DATA
 
  cd $CMAQ_HOME
