@@ -1,5 +1,25 @@
       SUBROUTINE HRSOLVER(JDATE,JTIME,C,R,L)
       USE MOCK_STATE
+      USE DEGRADE_ROUTINES, ONLY: DEGRADE
+      IMPLICIT NONE
       INTEGER JDATE,JTIME,C,R,L
-      YC(1)=YC(1)*0.9D0
+      INTEGER CELLNO
+      INTEGER K, S
+      LOGICAL,SAVE :: LFIRST=.TRUE.
+      REAL(8) DTC,DTG
+       IF( LFIRST ) THEN
+          LFIRST=.FALSE.
+       END IF
+      N_SOLVES=N_SOLVES+1
+      DTC=EBI_TMSTEP
+      DO K=1,N_EBI_STEPS
+         YC0=YC
+         YC(1)=YC(1)*0.9D0
+                 DTG = 60.0D0 * DTC
+         DO S=1,NUMB_MECH_SPC
+            YCCELL(CGRID_INDEX(S))=YC(S)
+         END DO
+         IF(CALL_DEG)CALL DEGRADE(YCCELL,DTG,JDATE,JTIME)
+      END DO
+      RETURN
       END

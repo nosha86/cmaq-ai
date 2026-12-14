@@ -1,6 +1,8 @@
-C Synthetic fixture: shape and selected anchors of the upstream driver.
+C Mock fixture: shape of the actual CB6R5HAP driver and native HAP path.
       SUBROUTINE CHEM(CGRID,JDATE,JTIME,TSTEP)
       USE MOCK_STATE
+      USE DEGRADE_ROUTINES, ONLY : N_REACT, RXTANT_MAP, DEG_LAY, DEG_COL, DEG_ROW,
+     &                              FIND_DEGRADED, INIT_DEGRADE, FINAL_DEGRADE
       IMPLICIT NONE
       REAL, POINTER :: CGRID(:,:,:,:)
       INTEGER JDATE,JTIME,TSTEP(3),C,R,L,SPC,S,NPH
@@ -33,8 +35,9 @@ c..Load ICs
                      YC(SPC)=REAL(CGRID(C,R,L,S),8)
                   END IF
                END DO
-               IF(CALL_DEG)THEN
-                  STOP 2
+               IF(CALL_DEG)THEN ! INITIALIZE degradation routines
+                  YCCELL=REAL(CGRID(C,R,L,:),8)
+                  CALL INIT_DEGRADE(YCCELL,RJIN(1))
                END IF
 c..Set physical quantities
                TEMP(NCELL)=1.0D0
@@ -42,6 +45,7 @@ c..Set physical quantities
                ATMPRES(NCELL)=1.0D0
                H2O(NCELL)=1.0D0
                SEAWATER(NCELL)=1.0D0
+               RJIN(1)=1.0D0
                RKI_SAV(NCELL,:)=1.0D0
                FORALL( NPH = 1:NRXNS )RKI( NPH ) = RKI_SAV( NCELL, NPH )
                N_EBI_IT = 0
@@ -49,6 +53,10 @@ c..Set physical quantities
                DO SPC=1,NUMB_MECH_SPC
                   CGRID(C,R,L,SPC)=REAL(YC(SPC))
                END DO
+               IF(CALL_DEG)THEN
+                  CALL FINAL_DEGRADE(YCCELL)
+                  CGRID(C,R,L,4)=REAL(YCCELL(4))
+               END IF
             END DO
          END DO
       END DO
