@@ -29,11 +29,11 @@ export PKG="$ROOT/CMAQ_AI"
 export AI_BASE=/gpfs/shared/nosha/defra/cmaq_ai
 ```
 
-Set these three environment variables in every new shell used for the commands below. If you normally use tcsh on HX1, type `bash` before following the Bash examples. Do not mix `export` (Bash) and `setenv` (tcsh). Do not overwrite a working production directory with a clone. The branch retains the original source and adds the pilot. Some tracked work-directory symbolic links point to build directories not committed to Git; restore the required site files/binaries from the original installation rather than assuming a clone is runnable.
+After a new clone, also run the export commands above. Set these three environment variables in every new shell used for the commands below. If you normally use tcsh on HX1, type `bash` before following the Bash examples. Do not mix `export` (Bash) and `setenv` (tcsh). Do not overwrite a working production directory with a clone. The branch retains the original source and adds the pilot. Some tracked work-directory symbolic links point to build directories not committed to Git; restore the required site files/binaries from the original installation rather than assuming a clone is runnable.
 
 ## 2. Build the native interface and CCTM
 
-This is a one-time build for each source/compiler configuration. You do not need Python/PyTorch installed to run conventional CCTM or the native AI inference; Python 3 is required by the build patchers, and PyTorch is required to train the model.
+This is a one-time build for each source/compiler configuration. If the old pilot build directory already exists, follow section 2a before running the build command below. You do not need Python/PyTorch installed to run conventional CCTM or the native AI inference; Python 3 is required by the build patchers, and PyTorch is required to train the model.
 
 Use an appropriate HX1 allocation and the same compiler and MPI environment as the existing CMAQ build. The repository's configuration references Intel and the existing I/O API libraries. The PBS templates load the following netCDF modules:
 
@@ -95,7 +95,8 @@ The repository includes a toy regression test under `CMAQ_AI/tests/test_patch.sh
 
 ```bash
 TEST_DIR=$(mktemp -d)
-cp -a "$PKG" "$TEST_DIR/CMAQ_AI"
+mkdir "$TEST_DIR/CMAQ_AI"
+cp -a "$PKG"/{scripts,src,tests,python,requirements.txt} "$TEST_DIR/CMAQ_AI/"
 cd "$TEST_DIR/CMAQ_AI"
 FC=gfortran CXX=g++ bash scripts/build_native.sh
 bash tests/test_patch.sh
@@ -154,7 +155,7 @@ new_pilot_io() {
 | ETRS89_UK10 | work/run_cctm_nest1.csh.tmplt | run.pbs_ETRS89_UK10.tmplt |
 | ETRS89_UK2 | work/run_cctm_nest2.csh.tmplt | run.pbs_ETRS89_UK2.tmplt |
 
-Keep the existing episode-generation workflow if you already have a scheduler that renders the templates. Otherwise the following worked example renders the five top-level placeholders in `superrun.csh.tmplt` (two episode IDs, two day counts, one grid name, one domain code). The generated script creates the actual CCTM, ICON and BCON scripts, replacing their date/domain placeholders itself.
+Keep the existing episode-generation workflow if you already have a scheduler that renders the templates. Otherwise the following worked example renders the six top-level placeholders in `superrun.csh.tmplt` (two episode IDs, two day counts, one grid name, one domain code). The generated script creates the actual CCTM, ICON and BCON scripts, replacing their date/domain placeholders itself.
 
 **Worked EU50 example (illustrative dates only):** use July 2025 if that episode exists in your MCIP/emission/IC/BC archive. The current superrun starts three days before the episode's first day. Here `DAYS=34` gives 28 June through 31 July inclusive, so inputs for the spin-up and adjacent episode must be present. For an initial smoke test, use a shorter compatible period (e.g. 4 days including the three-day spin-up), if the input files and boundary coverage permit. The script uses `datecalc` and `gdate2jdate.ud`; make sure these existing local utilities are on PATH.
 
@@ -327,7 +328,7 @@ The native inference guard rejects nonfinite, negative and out-of-range predicti
 
 ## 9. SHADOW mode, then AI mode
 
-Use fresh pilot I/O roots with identical baseline dates, input files, rank count and restart conditions. Re-render the selected held-out evaluation episode first (the same episode for BASELINE, SHADOW and AI); do not accidentally compare against the training dates. The examples use the function from section 3 and the EU50 PBS file from section 4.
+Use fresh pilot I/O roots with identical baseline dates, input files, rank count and restart conditions. Re-render the selected held-out evaluation episode first (the same episode for BASELINE, SHADOW and AI); do not accidentally compare against the training dates. If the initial BASELINE used a different episode, run BASELINE again for the held-out episode in a new I/O root, and use that root when comparing results. The examples use the function from section 3 and the EU50 PBS file from section 4.
 
 ```bash
 export CMAQ_AI_MODE=SHADOW
