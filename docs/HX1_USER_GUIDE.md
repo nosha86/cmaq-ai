@@ -1,6 +1,6 @@
 # CMAQ-AI on HX1: installation and user guide
 
-Version 0.2 research pilot | Updated 14 December 2026
+Version 0.3 HAP-preserving research pilot | Updated 14 December 2026
 
 This guide is specific to the uploaded CMAQ v5.4 source tree, the Intel MPI configuration and the three UK domain templates. Commands below use Bash unless otherwise stated. Values marked as examples must be checked against the actual experiment. No atmospheric weights are supplied.
 
@@ -54,17 +54,31 @@ test -x "$PKG/build/BLD_CCTM_v54_intel/CCTM_v54_AI.exe"
 ldd "$PKG/build/BLD_CCTM_v54_intel/CCTM_v54_AI.exe"
 ```
 
-The script compiles `ai_hooks.o` and `libcmaq_ai.so`, generates a separate CCTM Makefile, patches its copied `hrdriver.F`, and links the native objects. Check the log for failures and unresolved libraries. If rebuilding, archive the existing pilot BLD directory first; the build intentionally refuses to overwrite it. Retain the original executable and build configuration. See the [technical guide](../CMAQ_AI/README.md) for manual patching details.
+The script compiles `ai_hooks.o` and `libcmaq_ai.so`, generates a separate CCTM Makefile, patches its copied `hrdriver.F` and `hrsolver.F`, and links the native objects. Check the log for failures and unresolved libraries. If rebuilding, archive the existing pilot BLD directory first; the build intentionally refuses to overwrite it. Retain the original executable and build configuration. See the [technical guide](../CMAQ_AI/README.md) for manual patching details.
+
+## Upgrade from v0.2
+
+The old package trained on complete chemistry intervals and did not support native degradation. The v0.3 source fingerprint is intentionally incompatible. Archive the previous pilot build, rebuild with HAP, collect new training/validation/test data, and train a new model. For example, from the installation root:
+
+```bash
+OLD="$PKG/build/BLD_CCTM_v54_intel"
+if [ -d "$OLD" ]; then
+    mv "$OLD" "$OLD.v02.$(date +%Y%m%d%H%M%S)"
+fi
+tcsh CMAQ_AI/scripts/build_hx1.csh
+```
+
+Do not delete the old model or training data if needed for reproducibility; do not mix it with v0.3. Original production executables remain untouched.
 
 ## 3. Prepare an independent pilot experiment
 
-The AI build uses standard `cb6r5_ae7_aq`, not the production `cb6r5hap_ae7_aq`. Pilot templates set ISAM off. The Fortran guard also rejects degradation, reaction-rate analysis, DDM and other unsupported solver configurations. You must use consistent non-HAP emissions mappings and IC/BC species definitions.
+The AI build retains the production `cb6r5hap_ae7_aq` mechanism. All pilot modes set ISAM off. Native degradation is supported and is not disabled. The Fortran guard still rejects ISAM/DDM/IRR and special EBI debug/statistics configurations. Use consistent HAP emissions mappings and IC/BC species definitions. The pilot uses the actual HAP species tables under `subsys/CCTM/src/MECHS/cb6r5hap_ae7_aq` and defaults to the existing `work/CMAQ_Control_DESID_cb6r5hap_ae7_aq.nml` mapping.
 
 Before running:
 
 - Choose a short, representative episode with adequate spin-up. Use the same meteorology, emissions, grid, chemistry interval, rank count and model options for every comparison.
-- Verify non-HAP-compatible ICON/BCON executables, initial/boundary concentrations, species lists, namelists, emission streams, photolysis files and restart files. Do not use a HAP/ISAM restart as a pilot restart. The working ICON/BCON binaries are not provided in Git.
-- Select a reviewed UK DESID namelist for standard CB6R5. The example below is a candidate from the repository, not a validated mapping for every episode.
+- Verify CB6R5HAP-compatible ICON/BCON executables, initial/boundary concentrations, species lists, namelists, emission streams, photolysis files and restart files. Use a fresh HAP-compatible initial condition or a verified matching no-ISAM HAP pilot restart; do not use a source-apportionment restart as a pilot restart. The working ICON/BCON binaries are not provided in Git.
+- Use the existing UK CB6R5HAP DESID namelist (or an explicitly reviewed episode-specific replacement). Preserve the benzene, BaP and particulate-metal emission mappings; check emissions stream names and units.
 - Use one independent working copy per concurrent episode/job: `superrun.csh` generates and removes scripts under `work/`. Do not run concurrent jobs sharing those paths.
 
 Create the example pilot directory. Substitute the real input tree; never link the pilot `out` directory to production outputs.
@@ -72,10 +86,10 @@ Create the example pilot directory. Substitute the real input tree; never link t
 ```bash
 export SOURCE_IN=/path/to/existing/store_io/in
 test -d "$SOURCE_IN" || { echo "Set SOURCE_IN to the real input tree"; exit 1; }
-export CMAQ_AI_IO_ROOT="$AI_BASE/store_io_pilot_baseline"
+export CMAQ_AI_IO_ROOT="$AI_BASE/store_io_hap_v03_baseline"
 mkdir -p "$CMAQ_AI_IO_ROOT/out"
 ln -s "$SOURCE_IN" "$CMAQ_AI_IO_ROOT/in"
-export CMAQ_AI_DESID_NML="$ROOT/work/CMAQ_Control_DESID_cb6r5_ae7_aq_01.nml"
+export CMAQ_AI_DESID_NML="$ROOT/work/CMAQ_Control_DESID_cb6r5hap_ae7_aq.nml"
 test -f "$CMAQ_AI_DESID_NML"
 ```
 
@@ -101,7 +115,7 @@ test -f "$CMAQ_AI_WORK_ROOT/superrun.csh"
 qsub -V /path/to/rendered/pilot_job.pbs
 ```
 
-The last path must be the actual rendered PBS job file. Check PBS resource requests against `NPCOL * NPROW` in the rendered CCTM script. The parent template originally uses 8 x 8 MPI ranks; retain or adjust decomposition according to your actual allocation. Pass variables to compute jobs explicitly or with `qsub -V`, and check the logged mode and executable before accepting results. Do not use ORIGINAL/HAP/ISAM output as the numerical baseline for the non-HAP AI pilot.
+The last path must be the actual rendered PBS job file. Check PBS resource requests against `NPCOL * NPROW` in the rendered CCTM script. The parent template originally uses 8 x 8 MPI ranks; retain or adjust decomposition according to your actual allocation. Pass variables to compute jobs explicitly or with `qsub -V`, and check the logged mode and executable before accepting results. Use the patched HAP BASELINE with ISAM off for numerical comparison. Also compare this baseline with an unmodified no-ISAM HAP EBI build to quantify the current-cell photolysis ordering correction; do not attribute that correction to AI.
 
 ## 5. Generate paired training data
 
@@ -109,8 +123,8 @@ Create fresh independent pilot I/O roots using the procedure in section 3, for T
 
 ```bash
 export CMAQ_AI_MODE=TRAIN
-export CMAQ_AI_IO_ROOT="$AI_BASE/store_io_pilot_train"
-export CMAQ_AI_DATA_ROOT="$AI_BASE/training_data/train"
+export CMAQ_AI_IO_ROOT="$AI_BASE/store_io_hap_v03_train"
+export CMAQ_AI_DATA_ROOT="$AI_BASE/training_data_hap_v03/train"
 export CMAQ_AI_STRIDE=1000
 export OMP_NUM_THREADS=1
 export OPENBLAS_NUM_THREADS=1
@@ -122,14 +136,14 @@ qsub -V /path/to/rendered/training_job.pbs
 Ensure the training I/O root already contains the input tree and a fresh output directory. The template creates a unique `CMAQ_AI_DATA` directory per CCTM invocation:
 
 ```text
-training_data/train/GRID_NAME/CTM_APPL/EXECUTION_ID/
+training_data_hap_v03/train/GRID_NAME/CTM_APPL/EXECUTION_ID/
   rank_*.schema
   rank_*.bin
 ```
 
-A stride of 1000 retains approximately 0.1% of sampled cells per chemistry call. The sampler is deterministic, not stratified. Each record contains pre-EBI native species concentrations, reaction-rate constants and eight physical/time inputs, plus post-EBI concentrations. Do not use hourly ACONC output to construct the training target.
+A stride of 1000 selects approximately 0.1% of cells per chemistry call. Each selected cell writes one record for each converged EBI substep, including reduced adaptive intervals. Each record contains YC0 (pre-substep), base RKI_SAV, eight physical/time inputs (first feature is actual DTC in minutes), and YC (post-substep). The sampler is deterministic, not stratified. Do not use hourly ACONC output. The number of records and required disk space increase with the number of substeps. Use fresh v0.3 split directories; old full-interval data and weights are incompatible.
 
-Inspect sample counts, schema, logs and disk usage. Repeat with `CMAQ_AI_DATA_ROOT="$AI_BASE/training_data/val"` and `.../test` and different dates. The driver remains in TRAIN mode for every split, since all labels must come from EBI.
+Inspect sample counts, schema, logs and disk usage. Repeat with `CMAQ_AI_DATA_ROOT="$AI_BASE/training_data_hap_v03/val"` and `.../test` and different dates. The driver remains in TRAIN mode for every split, since all labels must come from EBI.
 
 A suggested research design is separate winter, spring, summer and autumn episodes, including urban/rural/marine and high ozone periods. Hold out contiguous independent days and ideally independent future-emission scenarios. The package rejects overlap in Julian dates across train, validation and test. Do not use the test set for hyperparameter selection.
 
@@ -146,8 +160,8 @@ The preparation script expects **leaf directories containing rank schema files**
 ```bash
 prepare_split() {
     local split="$1"
-    local raw="$AI_BASE/training_data/$split"
-    local out="$AI_BASE/prepared/$split"
+    local raw="$AI_BASE/training_data_hap_v03/$split"
+    local out="$AI_BASE/prepared_hap_v03/$split"
     local -a runs
     mapfile -d '' -t runs < <(
         find "$raw" -type f -name 'rank_*.schema' -printf '%h\0' | sort -zu
@@ -168,16 +182,16 @@ Review each `summary.json` and `schema.json` before proceeding. All runs must us
 Within a suitable CPU or GPU allocation, run:
 
 ```bash
-export TRAIN_DATA="$AI_BASE/prepared/train"
-export VAL_DATA="$AI_BASE/prepared/val"
-export MODEL_OUT="$AI_BASE/models/cb6r5_pilot_v01"
+export TRAIN_DATA="$AI_BASE/prepared_hap_v03/train"
+export VAL_DATA="$AI_BASE/prepared_hap_v03/val"
+export MODEL_OUT="$AI_BASE/models/cb6r5hap_substep_v03"
 bash "$PKG/scripts/train_hx1.sh" \
     --width 128 --blocks 2 --batch 2048 --epochs 40
 ```
 
 The launcher chooses CPU or GPU automatically; `--device cpu` or `--device cuda` can override it. Its default thread count is 4 when SLURM_CPUS_PER_TASK is not set; on PBS pass `--threads` appropriate to the allocation. Use a new model output directory for each experiment.
 
-The initial model is a residual MLP. Hyperparameters above are a starting point, not an optimized configuration. The exported `model.bin` is the only neural-network weight file required during operational inference. Retain `weights.pt`, transform statistics, schema, configuration and training history for reproducibility.
+The initial model is a residual MLP predicting one converged EBI gas-phase substep. In inference it runs sequentially at each nominal EBI substep; all gas states must pass the guards before any HAP degradation state is changed. Hyperparameters above are a starting point, not an optimized configuration. The exported `model.bin` is the only neural-network weight file required during operational inference. Retain `weights.pt`, transform statistics, schema, configuration and training history for reproducibility.
 
 ## 8. Independent offline evaluation
 
@@ -185,10 +199,10 @@ The initial model is a residual MLP. Hyperparameters above are a starting point,
 export CMAQ_AI_MODEL="$MODEL_OUT/model.bin"
 python "$PKG/python/evaluate.py" \
     --train "$TRAIN_DATA" --val "$VAL_DATA" \
-    --test "$AI_BASE/prepared/test" \
+    --test "$AI_BASE/prepared_hap_v03/test" \
     --model "$CMAQ_AI_MODEL" \
     --lib "$PKG/build/libcmaq_ai.so" \
-    --out "$AI_BASE/evaluation/offline_v01"
+    --out "$AI_BASE/evaluation/offline_hap_v03"
 ```
 
 Review species-level bias, RMSE, MAE, log errors, change-sign agreement and acceptance coverage. Check ozone, NO/NO2, OH/HO2, nighttime radicals, HNO3, SO2, VOCs, PAN and aerosol precursors, as well as every remaining species. A high correlation alone is not evidence that the emulator reproduces chemical changes correctly.
@@ -201,20 +215,20 @@ Use fresh pilot I/O roots with identical baseline dates, input files, rank count
 
 ```bash
 export CMAQ_AI_MODE=SHADOW
-export CMAQ_AI_IO_ROOT="$AI_BASE/store_io_pilot_shadow"
+export CMAQ_AI_IO_ROOT="$AI_BASE/store_io_hap_v03_shadow"
 export CMAQ_AI_MODEL="$MODEL_OUT/model.bin"
 qsub -V /path/to/rendered/shadow_job.pbs
 ```
 
-SHADOW predicts concentrations but uses EBI for the simulation. Examine logs for `CMAQ_AI STEP` and compare concentrations with BASELINE; investigate unexpected differences. Only after passing offline and shadow tests:
+SHADOW predicts the complete nominal gas trajectory but uses EBI and native EBI-driven HAP degradation for the simulation. Its log metric measures final core gas concentrations, not HAP error. Compare full HAP output in actual coupled AI mode against BASELINE. Examine logs for `CMAQ_AI STEP` and compare concentrations with BASELINE; investigate unexpected differences. Only after passing offline and shadow tests:
 
 ```bash
 export CMAQ_AI_MODE=AI
-export CMAQ_AI_IO_ROOT="$AI_BASE/store_io_pilot_ai"
+export CMAQ_AI_IO_ROOT="$AI_BASE/store_io_hap_v03_ai"
 qsub -V /path/to/rendered/ai_job.pbs
 ```
 
-AI mode falls back to EBI for rejected predictions; missing or incompatible model metadata is a startup error. Begin with a very short test, then one day, one week, one month and an annual run only if stability and accuracy remain acceptable. Extend to nested domains and independent future-year emissions after the parent pilot is validated. A model trained on one domain or season is not automatically valid elsewhere.
+AI mode runs native HAP degradation using each predicted gas state; a rejected intermediate substep forces whole-cell EBI fallback before any native HAP state is changed. Oversized trajectory batches also fall back. AI does not replicate adaptive retry schedules exactly; the nominal trajectory may differ from EBI's adaptively shortened substeps and must be validated for HAP loss.  missing or incompatible model metadata is a startup error. Begin with a very short test, then one day, one week, one month and an annual run only if stability and accuracy remain acceptable. Extend to nested domains and independent future-year emissions after the parent pilot is validated. A model trained on one domain or season is not automatically valid elsewhere.
 
 ## 10. Compare results and measure speed
 
@@ -224,13 +238,13 @@ Use corresponding output files with identical grids and time stamps. Example:
 python "$PKG/python/compare_cctm.py" \
     --baseline /path/to/baseline/CCTM_ACONC_day.nc \
     --ai /path/to/ai/CCTM_ACONC_day.nc \
-    --species O3 NO NO2 HNO3 SO2 \
-    --all-layers --out "$AI_BASE/evaluation/coupled_v01.csv"
+    --all-species \
+    --all-layers --out "$AI_BASE/evaluation/coupled_hap_v03.csv"
 
 python "$PKG/python/timing.py" /path/to/ai/LOGS/CTM_LOG_*
 ```
 
-The example species list is not exhaustive. Apply the existing CMAQ post-processing for PM2.5, PM10, annual NO2, MDA8 ozone, AOT40 and exceedances. Compare with EBI and independent observations. The generic script does not reconstruct PM or compliance metrics.
+`--all-species` checks matching four-dimensional concentration inventories and rejects nonfinite fields instead of silently masking them. Verify that the output actually includes all required HAP variables. In this mechanism `BENZENE` is a core gas, `BENAPY` is gas-phase BaP, `ABENAPY` is the aerosol BaP base species, and the aerosol base species `AAS`, `ACD`, `ANI`, `APB` have modal components. Compare all existing output components and use the established post-processing to obtain benzene, total BaP, As, Cd, Ni and Pb. Also apply the existing CMAQ post-processing for PM2.5, PM10, annual NO2, MDA8 ozone, AOT40 and exceedances. Compare with EBI and independent observations. The generic script does not reconstruct PM or compliance metrics.
 
 Report chemistry time, whole-CCTM elapsed time, core-hours, accepted/fallback fractions and memory for several matched repeat runs. Keep MPI decomposition, CPU binding, BLAS thread count and filesystem consistent. The chemistry timer covers a defined driver portion, not the full CMAQ or WRF workflow. Inference prepass and fallback can erase any potential speed gain. No speedup is guaranteed.
 
@@ -243,21 +257,35 @@ Overall speedup = baseline elapsed time / AI elapsed time.
 | Build directory already exists | Archive the old pilot build and rebuild; do not overwrite production. |
 | Compiler or CBLAS error | Check Intel MPI, header paths, BLAS flags and compiler ABI; review the build log. |
 | Unresolved shared library | Inspect `ldd` and module environment on the compute node. |
-| Missing work namelist or binary | Restore required original site files or rebuild non-HAP ICON/BCON; check broken symlinks. |
+| Missing work namelist or binary | Restore required original site files or rebuild HAP-compatible ICON/BCON; check broken symlinks. |
 | Pilot I/O root rejected | Ensure `in` and independent non-symlink `out` exist; check resolved paths. |
 | DESID mapping missing | Supply the reviewed CB6R5 namelist using `CMAQ_AI_DESID_NML`. |
-| Driver refuses degradation, ISAM, IRR or DDM | Use a scientifically appropriate supported pilot; do not bypass guards. |
+| Driver refuses ISAM, IRR or DDM | Use a scientifically appropriate supported pilot; do not bypass guards. |
 | No rank records | Check TRAIN mode, data directory, sampling stride, CCTM exit status and rank logs. |
 | Schema mismatch | Do not mix mechanisms/builds; regenerate compatible datasets and retrain. |
 | Dates overlap | Reassign complete days to disjoint splits. |
 | High EBI fallback | Review input distribution, rare regimes and range guards; improve training without weakening safeguards blindly. |
 | AI is slower | Profile rank batches, BLAS threads, fallback rate and duplicated rate preparation; use EBI until a benefit is demonstrated. |
 
+## HAP-specific validation
+
+The mechanism-specific GC table is shared with CB6R5. The HAP NR/AE tables add further species, including gas and particle BaP and metal tracers. The native chemistry path is:
+
+1. Load cell concentrations, meteorology, photolysis and base reaction-rate constants.
+2. Initialize the native HAP degradation state using the actual current cell.
+3. Generate gas trajectories in a batch before committing any cell state.
+4. If every nominal substep is accepted, call native DEGRADE for each step (using the predicted gas concentrations mapped into YCCELL and the original timestep in seconds).
+5. Otherwise run HRSOLVER for the entire cell. The original FINAL_DEGRADE and CGRID upload execute after either path.
+
+The driver previously called INIT_DEGRADE before populating RJIN for the current cell. v0.3 moves it after the rate preparation in all patched modes, including BASELINE, to use the correct photolysis inputs consistently. This is a separate numerical correction from the AI emulator. The original production source/executable is not overwritten.
+
+Validate at least BENZENE, gas/particle BaP and all metal components in the actual output, with the exact local speciation, emissions and aggregation definitions. Check OH, O3, NO3 and other oxidants relevant to degradation, and assess HAP error as a function of time, layer, season and source region. Inert pollutants can still be indirectly affected through aerosol and deposition coupling. The toy tests exercise native-degradation replay and complete fallback but do not prove atmospheric accuracy.
+
 ## 12. Validation and reproducibility checklist
 
 - [ ] Compile the actual Intel MPI build on HX1.
-- [ ] Validate non-HAP inputs, DESID, ICON and BCON.
-- [ ] Compare patched BASELINE with an unmodified non-HAP EBI build.
+- [ ] Validate HAP inputs, DESID, ICON and BCON.
+- [ ] Compare patched BASELINE with an unmodified no-ISAM HAP EBI build; isolate the photolysis-ordering correction.
 - [ ] Confirm TRAIN and SHADOW retain EBI concentrations.
 - [ ] Confirm independent training, validation and test dates.
 - [ ] Demonstrate species-level accuracy, coverage and conservation.
@@ -266,6 +294,6 @@ Overall speedup = baseline elapsed time / AI elapsed time.
 - [ ] Validate nested domains, seasons and future emission scenarios.
 - [ ] Record Git commit, compiler/modules, run settings, model schema, weights, data manifests and results.
 
-HAP/ISAM emulation remains a separate research development. The current package must not be considered a replacement for the production compliance or source-apportionment model.
+Native HAP degradation is retained; ISAM acceleration remains a separate research development. The current package must not be considered a replacement for the production compliance or source-apportionment model.
 
 See [technical documentation](../CMAQ_AI/README.md) and [test status](../CMAQ_AI/TEST_STATUS.txt).
