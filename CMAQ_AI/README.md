@@ -1,5 +1,7 @@
 # CMAQ-AI for HX1 (v0.2 research pilot)
 
+For the current repository-specific workflow, start with the [HX1 user guide](../docs/HX1_USER_GUIDE.md) and [repository README](../README.md). The generic v0.1 instructions below are retained as a technical reference.
+
 This package targets the uploaded CMAQ v5.4 EBI driver and the Intel MPI workflow. The repository's original mechanism is `cb6r5hap_ae7_aq`, and the parent/nest templates request ISAM. AI cannot replace the solver in those production configurations: EBI integrates hazardous-air-pollutant degradation within its substeps and ISAM needs reaction fluxes. The AI pilot deliberately uses `cb6r5_ae7_aq`, with ISAM/DDM/process analysis off, and refuses to run if degradation or IRR is active. This is not a validated operational model. It does not provide trained atmospheric weights or measured speedup.
 
 ## HX1 setup
@@ -44,7 +46,7 @@ The emulator is a compact multi-output residual MLP trained in PyTorch, using a 
 * ORIGINAL: runs unchanged EBI chemistry; includes lightweight timing instrumentation.
 * TRAIN: runs EBI and extracts deterministically sampled pairs. Requires a new directory for each executable invocation.
 * SHADOW: predicts with AI but always uses EBI for concentration updates; logs accepted predictions and sum of squared log10 concentration errors (over accepted cells and all mechanism species).
-* AI: replaces EBI only for accepted predictions; invalid or out-of-range cells use EBI. No model or schema mismatch causes a hard startup error. This mode is experimental.
+* AI: replaces EBI only for accepted predictions; invalid or out-of-range cells use EBI. A missing model or schema mismatch causes a hard startup error. This mode is experimental.
 
 ISAM, DDM/sens, integrated reaction-rate analysis, degradation routines (`CALL_DEG`), and EBI debug/statistics builds are deliberately **not supported** in TRAIN/SHADOW/AI. The driver aborts rather than omit these pathways. If your ordinary build activates DEGRADE, this pilot cannot accelerate that configuration until degradation is explicitly implemented and validated. Do not turn off a scientifically required process to make the AI work. ORIGINAL remains available. No elemental balance is enforced; positivity and range guards alone cannot guarantee chemical consistency, conservation, or stability. The model is not intended for compliance production until qualified.
 
