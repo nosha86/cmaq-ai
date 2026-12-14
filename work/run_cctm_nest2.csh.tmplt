@@ -59,12 +59,11 @@ echo 'Start Model Run At ' `date`
  case SHADOW:
  case AI:
     set ai_pilot = Y
-    set MECH = cb6r5_ae7_aq
+    set MECH = cb6r5hap_ae7_aq
     set ai_mechdir = "$CMAQ_REPO/CCTM/src/MECHS/$MECH"
-    # UK emissions mappings must be explicitly selected for the non-HAP mechanism.
+    # Retain the UK CB6R5HAP mapping; allow an episode-specific override.
     if ( ! $?CMAQ_AI_DESID_NML ) then
-       echo "CMAQ-AI: set CMAQ_AI_DESID_NML to a checked CB6R5 non-HAP DESID namelist."
-       exit 2
+       setenv CMAQ_AI_DESID_NML "$BLD/CMAQ_Control_DESID_cb6r5hap_ae7_aq.nml"
     endif
     if ( ! -f "$CMAQ_AI_DESID_NML" ) exit 2
     set ai_build_dir = "$CMAQ_AI_ROOT/CMAQ_AI/build/BLD_CCTM_v54_${compilerString}"

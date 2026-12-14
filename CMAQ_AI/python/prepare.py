@@ -6,7 +6,7 @@ import numpy as np
 def schema(path):
  a=path.read_text().splitlines();ns,nr,extra=map(int,a[1].split());names=a[2:]
  if len(a[0])!=64 or len(names)!=ns or len(set(names))!=ns or extra!=8:raise ValueError(f'Bad schema {path}')
- return dict(signature=a[0],ns=ns,nr=nr,nx=ns+nr+extra,names=names,extras=['CHEMSTEP_min','EBI_TMSTEP_min','N_EBI_STEPS','TEMP_K','DENSITY','ATMPRES_atm','H2O','SEAWATER'])
+ return dict(signature=a[0],ns=ns,nr=nr,nx=ns+nr+extra,names=names,extras=['SUBSTEP_DTC_min','EBI_TMSTEP_min','N_EBI_STEPS','TEMP_K','DENSITY','ATMPRES_atm','H2O','SEAWATER'])
 
 def main():
  p=argparse.ArgumentParser();p.add_argument('--out',required=True,type=pathlib.Path);p.add_argument('runs',nargs='+',type=pathlib.Path);p.add_argument('--chunk',type=int,default=32768);p.add_argument('--endian',choices=['little','big'],default='little');a=p.parse_args()

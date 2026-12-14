@@ -143,7 +143,7 @@ set make_options = "-j"                #> additional options for make command if
        echo "CMAQ-AI: build requires offline CCTM without ISAM/DDM."
        exit 2
     endif
-    setenv Mechanism cb6r5_ae7_aq
+    setenv Mechanism cb6r5hap_ae7_aq
  endif
  set ModMech   = MECHS/${Mechanism}
 

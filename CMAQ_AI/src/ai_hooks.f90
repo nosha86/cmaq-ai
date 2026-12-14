@@ -129,3 +129,13 @@ subroutine ai_time(t)
  call system_clock(count,rate)
  t=real(count,real64)/max(1_int64,rate)
 end subroutine
+
+! Select a whole cell trajectory; record every accepted EBI substep.
+subroutine ai_train_sample(jd,jt,c,r,l,keep)
+ use ai_state, only: mode
+ implicit none
+ integer,intent(in)::jd,jt,c,r,l
+ logical,intent(out)::keep
+ keep=.false.
+ if(mode==1)call ai_sample(jd,jt,c,r,l,keep)
+end subroutine
