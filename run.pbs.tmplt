@@ -24,4 +24,6 @@ esac
 cd "${CMAQ_AI_WORK_ROOT:-$CMAQ_AI_ROOT}" || exit 2
 # Scheduler spool paths and PBS_O_WORKDIR are not episode directories.
 # The generated PBS file sets CMAQ_AI_WORK_ROOT explicitly.
+command -v datecalc >/dev/null || { echo "datecalc is missing from PATH" >&2; exit 2; }
+command -v gdate2jdate.ud >/dev/null || { echo "gdate2jdate.ud is missing from PATH" >&2; exit 2; }
 exec ./superrun.csh

@@ -1,441 +1,383 @@
-# CMAQ-AI on HX1: installation and user guide
+# CMAQ-AI on HX1: monthly simulation workflow
 
-Version 0.3 HAP-preserving research pilot | Updated 15 December 2026
+The current HAP-enabled CMAQ v5.4 pilot uses the same monthly workflow as your conventional CMAQ jobs:
 
-**Already compiled successfully? Begin at section 2.3, check ICON/BCON, then run BASELINE (sections 3 and 4).** No separate CCTM build or trained model is needed at this stage.
-
-This guide is specific to the uploaded CMAQ v5.4 source tree, the Intel MPI configuration and the three UK domain templates. Commands below use Bash unless otherwise stated. Values marked as examples must be checked against the actual experiment. No atmospheric weights are supplied.
-
-## 1. Obtain the source
-
-For a new installation, only if the destination does not already exist:
-
-```bash
-mkdir -p /gpfs/shared/nosha/defra/cmaq_ai
-cd /gpfs/shared/nosha/defra/cmaq_ai
-git clone -b cmaq-ai-hx1 https://github.com/nosha86/cmaq-ai.git \
-    v5.4.tmplt_mpi2019.8.254_amd
+```text
+0prep_cmaq.csh
+    -> monthly working directories
+    -> superrun.csh and d01/d02/d03.<month>.pbs
+    -> run_ETRS89_EU50.sh / run_ETRS89_UK10.sh / run_ETRS89_UK2.sh
+    -> qsub
+    -> superrun.csh generates ICON, BCON and CCTM scripts
 ```
 
-For the existing checkout, check that local work is committed or safely backed up before switching branches:
+The only differences are the executable (shared AI-linked CCTM), the selected mode, separate output directories, OpenBLAS and training-data extraction. HAP is retained and ISAM is off. No Python is used by CCTM itself. A Python standard-library helper prepares the monthly scripts. PyTorch is required only for training/evaluating the neural network.
+
+**Already compiled CMAQ-AI? Skip the build in step 2. Do not compile a second CCTM to start BASELINE or TRAIN.**
+
+## 1. Update the repository
+
+From Bash on HX1 (type bash first if your shell is tcsh):
 
 ```bash
-export ROOT=/gpfs/shared/nosha/defra/cmaq_ai/v5.4.tmplt_mpi2019.8.254_amd
-cd "$ROOT"
+cd /gpfs/shared/nosha/defra/cmaq_ai
+export BASE="$PWD"
+export TMPL="$BASE/v5.4.tmplt_mpi2019.8.254_amd"
+export PKG="$TMPL/CMAQ_AI"
+cd "$TMPL"
 git status
 git fetch origin
 git switch cmaq-ai-hx1
 git pull --ff-only origin cmaq-ai-hx1
-git rev-parse HEAD
-export PKG="$ROOT/CMAQ_AI"
-export AI_BASE=/gpfs/shared/nosha/defra/cmaq_ai
+cd "$BASE"
 ```
 
-After a new clone, also run the export commands above. Set these three environment variables in every new shell used for the commands below. If you normally use tcsh on HX1, type `bash` before following the Bash examples. Do not mix `export` (Bash) and `setenv` (tcsh). Do not overwrite a working production directory with a clone. The branch retains the original source and adds the pilot. Some tracked work-directory symbolic links point to build directories not committed to Git; restore the required site files/binaries from the original installation rather than assuming a clone is runnable.
+For a new installation only, clone the branch into the specified TMPL directory instead. Do not overwrite an existing source or simulation directory. Set BASE, TMPL and PKG as above in each new Bash shell.
 
-## 2. Load modules and compile CMAQ-AI
+The new 0prep_cmaq.csh is inside the GitHub checkout. You can invoke it from the project parent using its full path, as shown below. There is no need to overwrite your existing 0prep_cmaq.csh in the parent directory.
 
-**Only one CCTM build is required to start.** The AI-linked executable contains the full CMAQ v5.4 CB6R5HAP model, original EBI solver and native HAP degradation. BASELINE, TRAIN, SHADOW and AI all use this executable with ISAM disabled. BASELINE and TRAIN do not require a trained model. Do not build native CCTM, run build_native.sh or run bldit_cctm.csh separately for this workflow; the HX1 launcher calls both build scripts.
-
-### 2.1. Set up the HX1 environment (Bash)
-
-Use the same Intel MPI and netCDF environment as the existing CMAQ jobs. OpenBLAS/0.3.23-GCC-12.3.0 is available on HX1 and is the documented default. If your successful build used a different OpenBLAS module, substitute that exact version in the commands and export below.
+## 2. Load modules and build (one time only)
 
 ```bash
-cd "$ROOT"
+cd "$TMPL"
 module load netCDF/4.9.2-iimpi-2023a
 module load netCDF-Fortran/4.6.1-iimpi-2023a
 module load OpenBLAS/0.3.23-GCC-12.3.0
 export CMAQ_AI_OPENBLAS_MODULE=OpenBLAS/0.3.23-GCC-12.3.0
-
 source "$PKG/scripts/hx1_env.sh" build
-module list
-command -v mpiifort
-command -v icc
-command -v g++
-command -v python3
-command -v tcsh
 ```
 
-The helper also loads the three modules automatically, locates cblas.h and libopenblas.so under EBROOTOPENBLAS, exports BLAS_CFLAGS and BLAS_LIBS (including the runtime library path), tests the header and sets one BLAS/OpenMP thread per MPI rank. Inspect the paths if needed:
+The helper loads these modules, locates cblas.h and libopenblas.so, exports BLAS_CFLAGS and BLAS_LIBS and limits BLAS/OpenMP to one thread per MPI rank. Use the exact OpenBLAS module from your successful build if different. The Intel MPI/Fortran compiler and I/O API configuration is taken from config_cmaq.csh.
+
+Run the following only if the executable is not already successfully compiled:
 
 ```bash
-echo "$EBROOTOPENBLAS"
-find -L "$EBROOTOPENBLAS" -name cblas.h
-find -L "$EBROOTOPENBLAS" -name libopenblas.so
-echo "$BLAS_CFLAGS"
-echo "$BLAS_LIBS"
-ls -ld /gpfs/shared/nosha/defra/bin/ioapi_large/fixed_src
-ls -ld /gpfs/shared/nosha/defra/bin/ioapi_large/Linux2_x86_64ifortmpi
+cd "$TMPL"
+set -o pipefail
+tcsh CMAQ_AI/scripts/build_hx1.csh 2>&1 | tee build_cmaq_ai.log
 ```
 
-The expected flags are -I<header directory> and -L<library directory> -lopenblas -Wl,-rpath,<library directory>. Plain -lblas is insufficient if the CBLAS header is not on the compiler's default path. Despite the historical installation directory name, config_cmaq.csh references Intel MPI 2021.9.0 and iimpi-2023a netCDF libraries. OpenBLAS does not replace the Intel Fortran or MPI compiler.
-
-### 2.2. Compile once (skip if successfully built)
-
-```bash
-cd "$ROOT"
-source "$PKG/scripts/hx1_env.sh" build && (
-    set -o pipefail
-    tcsh CMAQ_AI/scripts/build_hx1.csh 2>&1 | tee build_cmaq_ai.log
-)
-```
-
-The launcher builds the C++ inference library and Fortran hooks, generates a separate CCTM Makefile, patches the copied chemistry driver and solver and compiles the full HAP-enabled CCTM. Python 3 is needed for the patchers; PyTorch is needed later for neural-network training and evaluation. The production executable is untouched. Do not rebuild a successful executable just because documentation or PBS templates have changed.
-
-### 2.3. Verify the executable and runtime environment
+Check the existing executable:
 
 ```bash
 source "$PKG/scripts/hx1_env.sh" runtime
-export AI_EXE="$PKG/build/BLD_CCTM_v54_intel/CCTM_v54_AI.exe"
-ls -lh "$AI_EXE" "$PKG/build/libcmaq_ai.so"
-test -x "$AI_EXE"
-ldd "$AI_EXE"
-ldd "$PKG/build/libcmaq_ai.so"
+ls -lh "$PKG/build/BLD_CCTM_v54_intel/CCTM_v54_AI.exe"
+ldd "$PKG/build/BLD_CCTM_v54_intel/CCTM_v54_AI.exe"
+cd "$BASE"
 ```
 
-No shared dependency should be reported as "not found". All pilot modes link OpenBLAS, including BASELINE and TRAIN. The updated PBS templates source the helper in runtime mode on the compute node, load the chosen OpenBLAS module and check shared dependencies before starting. Submit with qsub -V to pass the chosen module and mode. If running manually, source the runtime helper in the launching Bash shell. Do not execute CCTM directly without a rendered run script and its input environment.
+No shared dependency should be marked "not found". This is the complete CCTM executable, including the original EBI solver and HAP. BASELINE and TRAIN need no weights; SHADOW and AI need model.bin. Do not link the production ISAM CCTM executable into pilot working directories.
 
-### 2.4. Check ICON and BCON
+## 3. Tell the preparation script where the existing inputs and ICON/BCON are
 
-The CCTM build does not build ICON or BCON. The existing nesting workflow calls these independently. Check the actual files in the episode working directory:
+By default, the new preparation script uses:
+
+| Item | Default path |
+| --- | --- |
+| Input tree | $BASE/store_io/in |
+| Existing site monthly directories | $BASE/v5.4_ETRS89_<grid>_mpi2019.8.254.<month>/work |
+| Fallback site files | $TMPL/work |
+| Shared AI executable | $PKG/build/BLD_CCTM_v54_intel/CCTM_v54_AI.exe |
+
+It looks for existing working monthly directories, including the corresponding domain and month number in your original naming convention. It copies usable input/configuration files and HAP-compatible ICON_v54.exe, BCON_v54.exe and their .cfg files, then copies the current run templates, DESID and other required namelists from the GitHub checkout. It does not copy the large source/build tree or the production CCTM executable. The CCTM run templates select the shared AI executable directly. The root config_cmaq.csh is copied into each new monthly directory.
+
+**Check the actual inputs and HAP compatibility before submitting.** If your monthly directories are under /gpfs/shared/nosha/defra/cmaq rather than cmaq_ai, supply --site-root. If your inputs are also there, supply --source-in. A common existing work directory containing ICON and BCON may be provided with --icbc-work. Files can be symlinks in the source, but the preparation script copies their resolved content into the new directory. Broken symlinks are not treated as valid files. The code cannot determine whether an existing ICON/BCON binary was compiled for CB6R5HAP; you must confirm this.
+
+For example, set these two variables to your actual existing paths:
 
 ```bash
-export CMAQ_AI_WORK_ROOT="$ROOT"
-for f in ICON_v54.exe BCON_v54.exe; do
-    test -x "$CMAQ_AI_WORK_ROOT/work/$f" || echo "Missing executable: $f"
-done
-for f in ICON_v54.cfg BCON_v54.cfg; do
-    test -r "$CMAQ_AI_WORK_ROOT/work/$f" || echo "Missing configuration: $f"
-done
-find "$CMAQ_AI_WORK_ROOT/work" -maxdepth 1 -xtype l -print
+export SOURCE_IN="$BASE/store_io/in"
+export SITE_ROOT="$BASE"
+
+# If your data and working month directories are in the production project:
+# export SOURCE_IN=/gpfs/shared/nosha/defra/cmaq/store_io/in
+# export SITE_ROOT=/gpfs/shared/nosha/defra/cmaq
+
+ls -ld "$SOURCE_IN"
+ls -ld "$SITE_ROOT"/v5.4_ETRS89_EU50_mpi2019.8.254.7/work
 ```
 
-If either is missing, restore or link the corresponding existing HAP-compatible ICON/BCON executable and configuration from your working CMAQ installation. Verify its actual path, species mapping and required namelists; do not overwrite files or use incompatible binaries. If working versions already exist, no recompilation is required. The pilot generates IC/BC in its own output tree.
+If the specific monthly work directory is not present, the script can fall back to a common HAP work directory using --icbc-work /actual/path/to/work. The preparation checks executables, configs, required namelists and the episode GRIDDESC. It cannot verify every emission stream, meteorological field, date, boundary or site-specific input in advance. Existing parent ICON/BCON templates still use hcmaq_tshifted_2025_original.nc. Review those settings for other experiments.
 
-### 2.5. Is a separate conventional CCTM build needed?
+## 4. Prepare and submit your first BASELINE monthly job
 
-Not for initial BASELINE or TRAIN. Use BASELINE, not ORIGINAL, in the run templates. ORIGINAL selects the existing production executable/settings. BASELINE selects the new executable and runs EBI with native HAP degradation, without model weights.
-
-For independent scientific qualification, compare patched BASELINE against an unmodified CB6R5HAP CCTM configured without ISAM to isolate the current-cell photolysis ordering correction. Use an existing matching executable if available or compile a separate conventional build later. Keep that comparison in a separate run and output configuration. It is not a prerequisite for collecting training data.
-
-## 3. Prepare an independent pilot experiment
-
-The AI build retains the production `cb6r5hap_ae7_aq` mechanism. All pilot modes set ISAM off. Native degradation is supported and is not disabled. The Fortran guard still rejects ISAM/DDM/IRR and special EBI debug/statistics configurations. Use consistent HAP emissions mappings and IC/BC species definitions. The pilot uses the actual HAP species tables under `subsys/CCTM/src/MECHS/cb6r5hap_ae7_aq` and defaults to the existing `work/CMAQ_Control_DESID_cb6r5hap_ae7_aq.nml` mapping.
-
-Before running:
-
-- Choose a short, representative episode with adequate spin-up. Use the same meteorology, emissions, grid, chemistry interval, rank count and model options for every comparison.
-- Verify CB6R5HAP-compatible ICON/BCON executables, initial/boundary concentrations, species lists, namelists, emission streams, photolysis files and restart files. Use a fresh HAP-compatible initial condition or a verified matching no-ISAM HAP pilot restart; do not use a source-apportionment restart as a pilot restart. The working ICON/BCON binaries are not provided in Git.
-- Use the existing UK CB6R5HAP DESID namelist (or an explicitly reviewed episode-specific replacement). Preserve the benzene, BaP and particulate-metal emission mappings; check emissions stream names and units.
-- Use one independent working copy per concurrent episode/job: `superrun.csh` generates and removes scripts under `work/`. Do not run concurrent jobs sharing those paths.
-
-Create the example pilot directory. Substitute the real input tree; never link the pilot `out` directory to production outputs.
+Start with EU50. The following example prepares July 2025, with four days total including the three-day spin-up, under the label baseline_smoke. Remove --days 4 for a complete monthly episode. Use July only if the inputs for that episode and spin-up exist.
 
 ```bash
-# The existing input tree is site-specific. This is the default derived
-# from config_cmaq.csh when launched from the installation root.
-export SOURCE_IN="$AI_BASE/store_io/in"
-# If your existing inputs are elsewhere, replace SOURCE_IN with that path.
-test -d "$SOURCE_IN" || { echo "Set SOURCE_IN to the real input tree"; exit 1; }
-export CMAQ_AI_IO_ROOT="$AI_BASE/store_io_hap_v03_baseline"
-mkdir -p "$CMAQ_AI_IO_ROOT/out"
-ln -s "$SOURCE_IN" "$CMAQ_AI_IO_ROOT/in"
-export CMAQ_AI_DESID_NML="$ROOT/work/CMAQ_Control_DESID_cb6r5hap_ae7_aq.nml"
-test -f "$CMAQ_AI_DESID_NML"
+cd "$BASE"
+tcsh "$TMPL/0prep_cmaq.csh" BASELINE \
+    --year 2025 --months 7 --domains EU50 \
+    --days 4 --label baseline_smoke \
+    --source-in "$SOURCE_IN" --site-root "$SITE_ROOT"
 ```
 
-The symlink command is for a fresh root only. To prepare separate roots for the following stages, you can reuse this Bash function. It refuses to reuse an existing experiment path:
+Add --dry-run to check the plan and required files without writing anything. Add --queue YOUR_CURRENT_RESERVATION to generate qsub -q commands for your actual queue (the R688571 value in the original script is not assumed to be active). Without --queue, ordinary qsub commands are generated. Do not use a stale reservation ID.
 
-```bash
-new_pilot_io() {
-    local dest="$1"
-    test -d "$SOURCE_IN" || return 1
-    if [ -e "$dest" ] || [ -L "$dest" ]; then
-        echo "Refusing to reuse $dest; choose a fresh experiment root" >&2
-        return 1
-    fi
-    mkdir -p "$dest/out" && ln -s "$SOURCE_IN" "$dest/in"
-}
-```
-
- Check with `readlink -f` that `out` resolves to the pilot directory. If additional inputs are required outside `in`, supply them in the pilot tree following your existing configuration. Keep shared inputs read-only during simulations.
-
-## 4. Configure the domains and submit the EBI baseline
-
-| Domain | CCTM template | PBS template |
-| --- | --- | --- |
-| ETRS89_EU50 | work/run_cctm.csh.tmplt | run.pbs_ETRS89_EU50.tmplt |
-| ETRS89_UK10 | work/run_cctm_nest1.csh.tmplt | run.pbs_ETRS89_UK10.tmplt |
-| ETRS89_UK2 | work/run_cctm_nest2.csh.tmplt | run.pbs_ETRS89_UK2.tmplt |
-
-Keep the existing episode-generation workflow if you already have a scheduler that renders the templates. Otherwise the following worked example renders the six top-level placeholders in `superrun.csh.tmplt` (two episode IDs, two day counts, one grid name, one domain code). The generated script creates the actual CCTM, ICON and BCON scripts, replacing their date/domain placeholders itself.
-
-**Worked EU50 example (illustrative dates only):** use July 2025 if that episode exists in your MCIP/emission/IC/BC archive. The current superrun starts three days before the episode's first day. Here `DAYS=34` gives 28 June through 31 July inclusive, so inputs for the spin-up and adjacent episode must be present. For an initial smoke test, use a shorter compatible period (e.g. 4 days including the three-day spin-up), if the input files and boundary coverage permit. The script uses `datecalc` and `gdate2jdate.ud`; make sure these existing local utilities are on PATH.
-
-Run from a separate episode working copy. If you are running only one job at a time, you can use the installation root; never run multiple superrun jobs in the same `work/` directory. This example uses the installation root and writes `superrun.csh`; back up any pre-existing rendered file first.
-
-```bash
-export CMAQ_AI_WORK_ROOT="$ROOT"
-cd "$CMAQ_AI_WORK_ROOT"
-command -v datecalc
-command -v gdate2jdate.ud
-
-EPISODE=e20250701
-NEXT_EPISODE=e20250801
-DAYS=34
-NEXT_DAYS=34
-GRID=ETRS89_EU50
-DOMAIN=d01
-
-# Verify the selected episode exists.
-ls -ld "$SOURCE_IN/met/$GRID/$EPISODE"
-test -f "$SOURCE_IN/met/$GRID/$EPISODE/GRIDDESC"
-
-if [ -e superrun.csh ]; then
-    cp -p superrun.csh "superrun.csh.backup.$(date +%Y%m%d%H%M%S)"
-fi
-
-sed -e "s/1111111111/$EPISODE/g" \
-    -e "s/2222222222/$NEXT_EPISODE/g" \
-    -e "s/3333333333/$DAYS/g" \
-    -e "s/4444444444/$NEXT_DAYS/g" \
-    -e "s/7777777777/$GRID/g" \
-    -e "s/8888888888/$DOMAIN/g" \
-    superrun.csh.tmplt > superrun.csh
-chmod +x superrun.csh
-grep -nE '^set (cmaq_elist|nday|gname_list|dlist)' superrun.csh
-cp run.pbs_ETRS89_EU50.tmplt run_hap_eu50.pbs
-```
-
-The template has original example arrays at the top followed by the substituted arrays; the latter are the effective settings. The checked-in loop processes only the first episode per invocation (`while ($n <= 1)`). The second episode ID is needed for emissions on dates crossing the episode boundary. The grid/domain pair above runs EU50 only, not all three domains automatically. Do not submit the unrendered superrun template or substitute grid names and episode IDs blindly. Verify the generated dates and paths against your local episode inputs first.
-
-For nested runs, render the same superrun template with the appropriate grid and domain (`ETRS89_UK10 / d02`, then `ETRS89_UK2 / d03`), and use the corresponding PBS template. Keep the same experiment I/O root and matching parent output for the nested ICON/BCON interpolation. Use a separate working directory per concurrent job, or wait for the parent job to finish successfully before re-rendering scripts in the same directory.
-
-| Domain | MPI decomposition in CCTM template | MPI ranks |
-| --- | --- | --- |
-| EU50 | 8 × 8 | 64 |
-| UK10 | 4 × 16 | 64 |
-| UK2 | 8 × 16 | 128 |
-
-These are repository defaults, not requirements of AI. Match PBS resources and MPI decomposition. The existing UK2 template requests two 64-CPU nodes; the EU50 and UK10 templates request one 64-CPU node. Review memory, walltime and MPI settings for the actual episode. The HAP-enabled ICON/BCON executables and their configuration files must be available in the working `work/` directory. Neither PyTorch nor the AI model is needed by ICON/BCON.
-
-Start with the parent domain; validate its output before running the first and second nests in sequence. For an end-to-end comparison, each experiment should generate its own consistent parent boundaries and restart files. For isolated nest-only comparisons, use the same independently prepared compatible boundaries.
-
-```bash
-export CMAQ_AI_MODE=BASELINE
-export CMAQ_AI_WORK_ROOT="$ROOT"  # or the absolute path of a separate rendered episode copy
-# Confirm that the selected directory contains the generated superrun.csh and dependencies.
-test -f "$CMAQ_AI_WORK_ROOT/superrun.csh"
-qsub -V "$CMAQ_AI_WORK_ROOT/run_hap_eu50.pbs"
-```
-
-The PBS path in the example is the copy made above. If you already rendered a PBS job, refresh it from the updated template while retaining your site-specific resource settings. The updated template loads OpenBLAS for every pilot mode. For other domains/episodes, submit the corresponding prepared job file. Use `qstat -u "$USER"` to monitor the job and inspect its standard output/error and the domain logs in the experiment output tree. Check the exit status and actual output files rather than treating job completion alone as a successful simulation. Check PBS resource requests against `NPCOL * NPROW` in the rendered CCTM script. The parent template originally uses 8 x 8 MPI ranks; retain or adjust decomposition according to your actual allocation. Pass variables to compute jobs explicitly or with `qsub -V`, and check the logged mode and executable before accepting results. Use the patched HAP BASELINE with ISAM off for numerical comparison. For scientific qualification, compare separately with unmodified no-ISAM HAP EBI (section 2.5); this is not required before initial training.
-
-## 5. Generate paired training data
-
-Create fresh independent pilot I/O roots using the procedure in section 3, for TRAIN, validation and held-out test periods. Use separate raw roots for each split. Example training configuration:
-
-```bash
-export CMAQ_AI_MODE=TRAIN
-export CMAQ_AI_IO_ROOT="$AI_BASE/store_io_hap_v03_train"
-new_pilot_io "$CMAQ_AI_IO_ROOT" || { echo "Prepare a fresh training root"; exit 1; }
-export CMAQ_AI_DATA_ROOT="$AI_BASE/training_data_hap_v03/train"
-export CMAQ_AI_STRIDE=1000
-export OMP_NUM_THREADS=1
-export OPENBLAS_NUM_THREADS=1
-export MKL_NUM_THREADS=1
-mkdir -p "$CMAQ_AI_DATA_ROOT"
-qsub -V "$CMAQ_AI_WORK_ROOT/run_hap_eu50.pbs"
-```
-
-Ensure the training I/O root already contains the input tree and a fresh output directory. The template creates a unique `CMAQ_AI_DATA` directory per CCTM invocation:
+The script does not submit any jobs. It generates:
 
 ```text
-training_data_hap_v03/train/GRID_NAME/CTM_APPL/EXECUTION_ID/
-  rank_*.schema
-  rank_*.bin
+$BASE/experiments/baseline_smoke/
+    experiment.json
+    store_io/
+        in -> existing input tree
+        out/                     independent ICON/BCON/CCTM outputs
+    runs/
+        v5.4_ETRS89_EU50_mpi2019.8.254.7/
+            config_cmaq.csh
+            episode_env.sh
+            run.pbs.tmplt
+            d01.7.pbs
+            superrun.csh
+            work/
+                run_cctm.csh.tmplt
+                run_cctm_nest1.csh.tmplt
+                run_cctm_nest2.csh.tmplt
+                run_icon_parent.csh.tmplt
+                run_bcon_parent.csh.tmplt
+                run_icon.csh.tmplt
+                run_bcon.csh.tmplt
+                ICON_v54.exe
+                BCON_v54.exe
+                ... namelists and site configuration
+    run_ETRS89_EU50.sh
 ```
 
-A stride of 1000 selects approximately 0.1% of cells per chemistry call. Each selected cell writes one record for each converged EBI substep, including reduced adaptive intervals. Each record contains YC0 (pre-substep), base RKI_SAV, eight physical/time inputs (first feature is actual DTC in minutes), and YC (post-substep). The sampler is deterministic, not stratified. Do not use hourly ACONC output. The number of records and required disk space increase with the number of substeps. Use independent training, validation and test directories, with the same source fingerprint.
+The generated PBS file sources the absolute path of episode_env.sh, loads the runtime libraries and changes into the correct monthly working directory. This is independent of the directory from which you submit qsub, and no qsub -V or manual export of mode/IO root is needed. Do not edit generated files while a job is running.
 
-Inspect sample counts, schema, logs and disk usage. For example:
+Review and submit:
 
 ```bash
-find "$CMAQ_AI_DATA_ROOT" -name 'rank_*.schema' | head
-find "$CMAQ_AI_DATA_ROOT" -name 'rank_*.bin' | head
-du -sh "$CMAQ_AI_DATA_ROOT"
+EXP="$BASE/experiments/baseline_smoke"
+cat "$EXP/run_ETRS89_EU50.sh"
+cat "$EXP/runs/v5.4_ETRS89_EU50_mpi2019.8.254.7/episode_env.sh"
+bash "$EXP/run_ETRS89_EU50.sh"
+qstat -u "$USER"
 ```
 
-Repeat with `CMAQ_AI_DATA_ROOT="$AI_BASE/training_data_hap_v03/val"` and `.../test` and different dates, re-rendering `superrun.csh` for each episode and creating a fresh I/O root for each split/experiment. Wait for the previous job to finish before changing files in a shared working directory. The driver remains in TRAIN mode for every split, since all labels must come from EBI.
+Alternatively submit just the one generated d01.7.pbs directly with qsub (add your current queue if required). Check scheduler output, superrun logs and actual output:
 
-A suggested research design is separate winter, spring, summer and autumn episodes, including urban/rural/marine and high ozone periods. Hold out contiguous independent days and ideally independent future-emission scenarios. The package rejects overlap in Julian dates across train, validation and test. Do not use the test set for hyperparameter selection.
+```bash
+find "$EXP/store_io/out" -name 'CCTM_ACONC*' | head
+find "$EXP/store_io/out" -name 'CTM_LOG_*' | head
+```
 
-## 6. Prepare the data
+The output retains your existing CMAQ filenames and folder layout, inside the experiment's own store_io/out. Inspect the logs for the selected mode/executable and HAP inventory. Confirm a successful simulation, not just a completed PBS job. The PBS templates require the existing datecalc and gdate2jdate.ud utilities on the compute-node PATH.
 
-Activate an appropriate Python environment on HX1, with the site-compatible PyTorch CPU or CUDA build installed. Install the remaining requirements using the site-approved package workflow.
+### How the nesting works
+
+| Domain | CCTM template | PBS file | MPI ranks |
+| --- | --- | --- | ---: |
+| EU50 | run_cctm.csh.tmplt | d01.<month>.pbs | 64 (8 x 8) |
+| UK10 | run_cctm_nest1.csh.tmplt | d02.<month>.pbs | 64 (4 x 16) |
+| UK2 | run_cctm_nest2.csh.tmplt | d03.<month>.pbs | 128 (8 x 16) |
+
+The existing superrun workflow first runs parent ICON/BCON and CCTM, then nested ICON/BCON read the corresponding parent CCTM outputs. It is essential to submit EU50 first, wait for the matching episodes to finish successfully, then UK10, then UK2. Months within a domain have independent work directories and can be submitted together, subject to resource availability. Do not submit all three domain scripts simultaneously unless dependencies are independently managed.
+
+For a full monthly BASELINE evaluation example using September 2025:
+
+```bash
+tcsh "$TMPL/0prep_cmaq.csh" BASELINE \
+    --year 2025 --months 9 --domains EU50 UK10 UK2 \
+    --source-in "$SOURCE_IN" --site-root "$SITE_ROOT"
+
+EXP="$BASE/experiments/baseline"
+bash "$EXP/run_ETRS89_EU50.sh"
+# After successful EU50 completion:
+bash "$EXP/run_ETRS89_UK10.sh"
+# After successful UK10 completion:
+bash "$EXP/run_ETRS89_UK2.sh"
+```
+
+This uses calendar month length + three spin-up days (34 for July, 33 for September, etc.) and automatically substitutes the current and next episode IDs. December's next episode is January of the next year. Keep the existing PBS resource requests or adjust them before submission to match the MPI decomposition and your allocation.
+
+To prepare all 12 months, use --months 1 2 3 4 5 6 7 8 9 10 11 12. To prepare UK2 only, use --domains UK2, but the matching UK10 outputs must already exist in that same experiment's I/O root. The helper will not silently link to production parent output. Additional domains/months may be prepared later under the same label if the experiment settings match. It refuses to overwrite existing monthly directories and generates a separate timestamped submission list when adding jobs, so use the newly printed script path. For a fresh rerun use another --label.
+
+The regular superrun templates are used by this automation. The IC/BC-only and missing-day recovery templates are legacy specialist workflows, not needed for the normal pilot sequence. The missing-day recovery template is not supported in pilot modes; use a fresh monthly label for a failed pilot rather than sharing or overwriting outputs.
+
+## 5. Prepare TRAIN runs using the same monthly workflow
+
+No other CCTM compilation is needed. TRAIN still runs the original EBI chemistry and HAP routines, but samples each converged gas-chemistry substep into rank binary files.
+
+For a representative initial research dataset, the example split uses January, May, July and November for training, March for validation and September for independent testing. The months are deliberately separated to avoid sharing spin-up dates across splits. Select dates with available inputs and verify actual recorded dates. Start with a smaller training experiment if disk or compute resources are limited. A stride of 1000 samples approximately 0.1% of cells per chemistry call; every accepted substep of each selected cell is recorded.
+
+```bash
+tcsh "$TMPL/0prep_cmaq.csh" TRAIN --split train \
+    --year 2025 --months 1 5 7 11 --domains EU50 UK10 UK2 \
+    --stride 1000 --source-in "$SOURCE_IN" --site-root "$SITE_ROOT"
+
+tcsh "$TMPL/0prep_cmaq.csh" TRAIN --split val \
+    --year 2025 --months 3 --domains EU50 UK10 UK2 \
+    --stride 1000 --source-in "$SOURCE_IN" --site-root "$SITE_ROOT"
+
+tcsh "$TMPL/0prep_cmaq.csh" TRAIN --split test \
+    --year 2025 --months 9 --domains EU50 UK10 UK2 \
+    --stride 1000 --source-in "$SOURCE_IN" --site-root "$SITE_ROOT"
+```
+
+Review the generated PBS resource requests and submission scripts. Each split has a separate experiment root. For each split, submit in the same domain order as BASELINE:
+
+```bash
+EXP="$BASE/experiments/train"
+bash "$EXP/run_ETRS89_EU50.sh"
+# After successful EU50 completion:
+bash "$EXP/run_ETRS89_UK10.sh"
+# After successful UK10 completion:
+bash "$EXP/run_ETRS89_UK2.sh"
+```
+
+Repeat with EXP="$BASE/experiments/val" and EXP="$BASE/experiments/test". All three splits run in TRAIN mode because labels must come from EBI. The example collects data from all three grids. For domain-specific experiments, choose only the domains needed and prepare matching parent outputs first. Do not use test data for model selection.
+
+The binary data are written under:
+
+```text
+$BASE/training_data_hap/train/train/GRID/CTM_APPL/EXECUTION_ID/rank_*.bin
+$BASE/training_data_hap/val/val/GRID/CTM_APPL/EXECUTION_ID/rank_*.bin
+$BASE/training_data_hap/test/test/GRID/CTM_APPL/EXECUTION_ID/rank_*.bin
+```
+
+Every invocation also writes rank_*.schema metadata. The repeated split/label components allow separate labelled experiments within each split. Check disk usage and records before preparing data:
+
+```bash
+du -sh "$BASE/training_data_hap"/*
+find "$BASE/training_data_hap" -name 'rank_*.schema' | head
+find "$BASE/training_data_hap" -name 'rank_*.bin' | head
+```
+
+Training data include pre-substep gas concentrations, base reaction constants, eight physical/time features and post-substep EBI concentrations. Do not train directly from hourly ACONC. The schema fingerprint matches the chemistry implementation and input ordering.
+
+## 6. Prepare training, validation and test datasets
+
+Activate your existing site-compatible Python/PyTorch environment (CPU or CUDA). Use an allocation with sufficient memory/storage. Install the remaining dependencies if needed:
 
 ```bash
 python -m pip install -r "$PKG/requirements.txt"
 ```
 
-The preparation script expects **leaf directories containing rank schema files**, not the top-level raw directory. The following Bash function finds those directories recursively and passes them explicitly. Prepared output paths must be fresh.
+Use the raw rank files after the simulations finish:
 
 ```bash
 prepare_split() {
     local split="$1"
-    local raw="$AI_BASE/training_data_hap_v03/$split"
-    local out="$AI_BASE/prepared_hap_v03/$split"
     local -a runs
     mapfile -d '' -t runs < <(
-        find "$raw" -type f -name 'rank_*.schema' -printf '%h\0' | sort -zu
+        find "$BASE/training_data_hap/$split/$split" \
+            -type f -name 'rank_*.schema' -printf '%h\0' | sort -zu
     )
     if (( ${#runs[@]} == 0 )); then
-        echo "No rank schema files in $raw" >&2
+        echo "No records for $split" >&2
         return 1
     fi
-    python "$PKG/python/prepare.py" --out "$out" "${runs[@]}"
+    python "$PKG/python/prepare.py" \
+        --out "$BASE/prepared_hap/$split" "${runs[@]}"
 }
 prepare_split train && prepare_split val && prepare_split test
 ```
 
-Review each `summary.json` and `schema.json` before proceeding. All runs must use the same species ordering, reaction layout and source fingerprint. Preserve raw data until quality checks are complete.
+If you selected custom labels, replace the second split component with the appropriate label. Prepared output directories must not already exist. Check summary.json and schema.json for counts, dates and consistent source fingerprints. The training/evaluation code rejects date overlap across train, val and test.
 
-## 7. Train and export the neural network
+## 7. Train the neural network
 
-Within a suitable CPU or GPU allocation (not on the login node), run the following. The existing launcher is scheduler-neutral; it is not itself a PBS submission script. If submitting batch training, use your normal HX1 PBS CPU/GPU resource directives and activate your Python environment inside that job before running the commands. Exact GPU resource requests and environment paths are site-dependent and are not assumed here.
+Within an appropriate CPU or GPU allocation with your Python environment active:
 
 ```bash
-export TRAIN_DATA="$AI_BASE/prepared_hap_v03/train"
-export VAL_DATA="$AI_BASE/prepared_hap_v03/val"
-export MODEL_OUT="$AI_BASE/models/cb6r5hap_substep_v03"
+export TRAIN_DATA="$BASE/prepared_hap/train"
+export VAL_DATA="$BASE/prepared_hap/val"
+export MODEL_OUT="$BASE/models/cb6r5hap_substep"
 bash "$PKG/scripts/train_hx1.sh" \
     --width 128 --blocks 2 --batch 2048 --epochs 40 --threads 4
-```
 
-The launcher chooses CPU or GPU automatically; `--device cpu` or `--device cuda` can override it. Its default thread count is 4 when SLURM_CPUS_PER_TASK is not set; on PBS pass `--threads` appropriate to the allocation. Use a new model output directory for each experiment.
-
-Check the exported files before moving to the next stage:
-
-```bash
 ls -lh "$MODEL_OUT"
-test -s "$MODEL_OUT/model.bin"
 ```
 
-The initial model is a residual MLP predicting one converged EBI gas-phase substep. In inference it runs sequentially at each nominal EBI substep; all gas states must pass the guards before any HAP degradation state is changed. Hyperparameters above are a starting point, not an optimized configuration. The exported `model.bin` is the only neural-network weight file required during operational inference. Retain `weights.pt`, transform statistics, schema, configuration and training history for reproducibility.
+The launcher uses CPU or GPU automatically; use --device cpu or --device cuda if needed. Adjust --threads to the actual allocation. This is a starting configuration, not optimized hyperparameters. The exported model.bin is the only weights file required by CCTM inference. Keep the training configuration, schema and history for reproducibility.
 
-## 8. Independent offline evaluation
+## 8. Offline evaluation
 
 ```bash
-export CMAQ_AI_MODEL="$MODEL_OUT/model.bin"
+source "$PKG/scripts/hx1_env.sh" runtime
+export MODEL_OUT="$BASE/models/cb6r5hap_substep"
 python "$PKG/python/evaluate.py" \
-    --train "$TRAIN_DATA" --val "$VAL_DATA" \
-    --test "$AI_BASE/prepared_hap_v03/test" \
-    --model "$CMAQ_AI_MODEL" \
+    --train "$BASE/prepared_hap/train" \
+    --val "$BASE/prepared_hap/val" \
+    --test "$BASE/prepared_hap/test" \
+    --model "$MODEL_OUT/model.bin" \
     --lib "$PKG/build/libcmaq_ai.so" \
-    --out "$AI_BASE/evaluation/offline_hap_v03"
+    --out "$BASE/evaluation/offline"
 ```
 
-Review species-level bias, RMSE, MAE, log errors, change-sign agreement and acceptance coverage. Check ozone, NO/NO2, OH/HO2, nighttime radicals, HNO3, SO2, VOCs, PAN and aerosol precursors, as well as every remaining species. A high correlation alone is not evidence that the emulator reproduces chemical changes correctly.
+Check per-species bias, RMSE, chemical changes and accepted coverage on independent data, including radicals, ozone, NOx, aerosol precursors and benzene. Finite and range guards are not a formal uncertainty estimator; chemical-family conservation and stability need separate assessment.
 
-The native inference guard rejects nonfinite, negative and out-of-range predictions. This is a heuristic, not a formal estimate of uncertainty. Exact elemental conservation is not enforced. Assess relevant chemical-family budgets and conservation using the actual mechanism and account for gas/aerosol exchanges. Do not deploy if errors, coverage or stability are unacceptable.
+## 9. Prepare SHADOW and AI simulations, exactly as monthly BASELINE
 
-## 9. SHADOW mode, then AI mode
-
-Use fresh pilot I/O roots with identical baseline dates, input files, rank count and restart conditions. Re-render the selected held-out evaluation episode first (the same episode for BASELINE, SHADOW and AI); do not accidentally compare against the training dates. If the initial BASELINE used a different episode, run BASELINE again for the held-out episode in a new I/O root, and use that root when comparing results. The examples use the function from section 3 and the EU50 PBS file from section 4.
+Use the same evaluation month, inputs, spin-up, domain configuration and model as the full baseline in step 4. SHADOW retains EBI results while comparing AI predictions. It needs the model file:
 
 ```bash
-export CMAQ_AI_MODE=SHADOW
-export CMAQ_AI_IO_ROOT="$AI_BASE/store_io_hap_v03_shadow"
-new_pilot_io "$CMAQ_AI_IO_ROOT" || { echo "Prepare a fresh shadow root"; exit 1; }
-export CMAQ_AI_MODEL="$MODEL_OUT/model.bin"
-qsub -V "$CMAQ_AI_WORK_ROOT/run_hap_eu50.pbs"
+tcsh "$TMPL/0prep_cmaq.csh" SHADOW \
+    --year 2025 --months 9 --domains EU50 UK10 UK2 \
+    --model "$MODEL_OUT/model.bin" \
+    --source-in "$SOURCE_IN" --site-root "$SITE_ROOT"
+
+EXP="$BASE/experiments/shadow"
+bash "$EXP/run_ETRS89_EU50.sh"
+# After success:
+bash "$EXP/run_ETRS89_UK10.sh"
+# After success:
+bash "$EXP/run_ETRS89_UK2.sh"
 ```
 
-SHADOW predicts the complete nominal gas trajectory but uses EBI and native EBI-driven HAP degradation for the simulation. Its log metric measures final core gas concentrations, not HAP error. Compare full HAP output in actual coupled AI mode against BASELINE. Examine logs for `CMAQ_AI STEP` and compare concentrations with BASELINE; investigate unexpected differences. Only after passing offline and shadow tests:
+Check the logs (CMAQ_AI STEP), acceptance and gas prediction errors. Compare actual SHADOW concentrations to patched BASELINE. Only after satisfactory offline and SHADOW checks, prepare AI:
 
 ```bash
-export CMAQ_AI_MODE=AI
-export CMAQ_AI_IO_ROOT="$AI_BASE/store_io_hap_v03_ai"
-new_pilot_io "$CMAQ_AI_IO_ROOT" || { echo "Prepare a fresh AI root"; exit 1; }
-qsub -V "$CMAQ_AI_WORK_ROOT/run_hap_eu50.pbs"
+tcsh "$TMPL/0prep_cmaq.csh" AI \
+    --year 2025 --months 9 --domains EU50 UK10 UK2 \
+    --model "$MODEL_OUT/model.bin" \
+    --source-in "$SOURCE_IN" --site-root "$SITE_ROOT"
+
+EXP="$BASE/experiments/ai"
+bash "$EXP/run_ETRS89_EU50.sh"
+# After success:
+bash "$EXP/run_ETRS89_UK10.sh"
+# After success:
+bash "$EXP/run_ETRS89_UK2.sh"
 ```
 
-AI mode runs native HAP degradation using each predicted gas state; a rejected intermediate substep forces whole-cell EBI fallback before any native HAP state is changed. Oversized trajectory batches also fall back. AI does not replicate adaptive retry schedules exactly; the nominal trajectory may differ from EBI's adaptively shortened substeps and must be validated for HAP loss. Missing or incompatible model metadata is a startup error. Begin with a very short test, then one day, one week, one month and an annual run only if stability and accuracy remain acceptable. Extend to nested domains and independent future-year emissions after the parent pilot is validated. A model trained on one domain or season is not automatically valid elsewhere.
+The AI mode predicts the gas trajectory at nominal substeps and calls native HAP degradation using those predicted concentrations. A rejected intermediate prediction falls back to full-cell EBI before HAP state is altered. Parent and nested output are produced independently for each experiment, so AI boundary propagation is included in the end-to-end comparison. Start with short runs before long episodes. No scientific accuracy or speedup is guaranteed.
 
-## 10. Compare results and measure speed
+## 10. Compare model output and runtime
 
-Use corresponding output files with identical grids and time stamps. Find actual files under `out/GRID/cctm/EPISODE`, with rank logs under `LOGS/`. For example, after choosing the evaluation episode:
-
-```bash
-find "$AI_BASE/store_io_hap_v03_baseline/out" -name 'CCTM_ACONC*' | head
-find "$AI_BASE/store_io_hap_v03_ai/out" -name 'CCTM_ACONC*' | head
-find "$AI_BASE/store_io_hap_v03_ai/out" -name 'CTM_LOG_*' | head
-mkdir -p "$AI_BASE/evaluation"
-```
-
-Then compare a matching day (replace the paths with the actual files):
+Example matching ACONC files for UK2, after successful September simulations:
 
 ```bash
+mkdir -p "$BASE/evaluation"
+B="$BASE/experiments/baseline/store_io/out/ETRS89_UK2/cctm/e20250901"
+A="$BASE/experiments/ai/store_io/out/ETRS89_UK2/cctm/e20250901"
+F=CCTM_ACONC_v54_intel_erg_20250915.nc
 python "$PKG/python/compare_cctm.py" \
-    --baseline /path/to/baseline/CCTM_ACONC_day.nc \
-    --ai /path/to/ai/CCTM_ACONC_day.nc \
-    --all-species \
-    --all-layers --out "$AI_BASE/evaluation/coupled_hap_v03.csv"
+    --baseline "$B/$F" --ai "$A/$F" \
+    --all-species --all-layers \
+    --out "$BASE/evaluation/uk2_20250915.csv"
 
-python "$PKG/python/timing.py" /path/to/ai/LOGS/CTM_LOG_*
+python "$PKG/python/timing.py" "$A"/LOGS/CTM_LOG_*
 ```
 
-`--all-species` checks matching four-dimensional concentration inventories and rejects nonfinite fields instead of silently masking them. Verify that the output actually includes all required HAP variables. In this mechanism `BENZENE` is a core gas, `BENAPY` is gas-phase BaP, `ABENAPY` is the aerosol BaP base species, and the aerosol base species `AAS`, `ACD`, `ANI`, `APB` have modal components. Compare all existing output components and use the established post-processing to obtain benzene, total BaP, As, Cd, Ni and Pb. Also apply the existing CMAQ post-processing for PM2.5, PM10, annual NO2, MDA8 ozone, AOT40 and exceedances. Compare with EBI and independent observations. The generic script does not reconstruct PM or compliance metrics.
+Confirm actual output filenames before running the commands. Use matching dates, grid, units and layers. Compare all pollutants and HAP components, including BENZENE, BENAPY, ABENAPY and modal AAS, ACD, ANI and APB. Use your existing post-processing for PM2.5/PM10, total BaP, metals, annual NO2, MDA8 ozone, AOT40 and exceedances. Aerosols can change indirectly because gas chemistry supplies aerosol precursors. SHADOW does not directly assess HAP error, so compare actual AI HAP outputs to BASELINE.
 
-Report chemistry time, whole-CCTM elapsed time, core-hours, accepted/fallback fractions and memory for several matched repeat runs. Keep MPI decomposition, CPU binding, BLAS thread count and filesystem consistent. The chemistry timer covers a defined driver portion, not the full CMAQ or WRF workflow. Inference prepass and fallback can erase any potential speed gain. No speedup is guaranteed.
+Measure full CCTM elapsed time, core-hours, accepted/fallback fractions and chemistry timers at identical MPI layouts, CPU bindings and thread counts. Speedup = baseline elapsed time / AI elapsed time. The scientific qualification should also compare patched BASELINE to an independently unmodified HAP-enabled EBI build without ISAM to isolate the current-cell photolysis ordering correction. That separate conventional build is not necessary to generate training data. No changes to production CCTM are required.
 
-Overall speedup = baseline elapsed time / AI elapsed time.
+## 11. Common issues
 
-## 11. Troubleshooting
-
-| Symptom | First checks |
+| Symptom | Action |
 | --- | --- |
-| Build directory already exists | If compilation succeeded, skip the build and verify the executable; otherwise check the build log. |
-| cblas.h: No such file or directory | Source CMAQ_AI/scripts/hx1_env.sh build and check the OpenBLAS module, EBROOTOPENBLAS, BLAS_CFLAGS and BLAS_LIBS. |
-| Unresolved shared library | Inspect `ldd` and module environment on the compute node. |
-| Missing work namelist or binary | Restore required original site files or rebuild HAP-compatible ICON/BCON; check broken symlinks. |
-| Pilot I/O root rejected | Ensure `in` and independent non-symlink `out` exist; check resolved paths. |
-| DESID mapping missing | Supply the reviewed CB6R5HAP namelist using `CMAQ_AI_DESID_NML`. |
-| Driver refuses ISAM, IRR or DDM | Use a scientifically appropriate supported pilot; do not bypass guards. |
-| No rank records | Check TRAIN mode, data directory, sampling stride, CCTM exit status and rank logs. |
-| Schema mismatch | Do not mix mechanisms/builds; regenerate compatible datasets and retrain. |
-| Dates overlap | Reassign complete days to disjoint splits. |
-| High EBI fallback | Review input distribution, rare regimes and range guards; improve training without weakening safeguards blindly. |
-| AI is slower | Profile rank batches, BLAS threads, fallback rate and duplicated rate preparation; use EBI until a benefit is demonstrated. |
+| cblas.h not found | Source hx1_env.sh build; verify the selected OpenBLAS module and BLAS_CFLAGS/BLAS_LIBS. |
+| AI executable already compiled | Skip compilation. Source hx1_env.sh runtime and verify ldd. |
+| Missing ICON/BCON or .cfg | Supply --site-root or --icbc-work with working CB6R5HAP site files. |
+| Missing GRIDDESC | Correct --source-in or the episode/domain. |
+| Existing monthly directory | Use a fresh --label or prepare only missing domains/months. No overwrite. |
+| Missing parent concentrations | Complete matching parent jobs in the same experiment first. |
+| No rank files | Verify TRAIN mode, split, sampling stride, CCTM completion and raw data directory. |
+| Schema/date mismatch | Verify independent dates and consistent mechanism and source fingerprint. |
+| Slow AI or high fallback | Check coverage, duplicated rate preparation, BLAS and MPI layout. Retain EBI until validated. |
 
-## HAP-specific validation
+The preparation script is intended for normal monthly runs. It does not submit jobs, delete existing results, copy production CCTM, or automatically infer local datasets or reservation IDs. Review the generated files and check the first run on HX1 before scaling up.
 
-The mechanism-specific GC table is shared with CB6R5. The HAP NR/AE tables add further species, including gas and particle BaP and metal tracers. The native chemistry path is:
-
-1. Load cell concentrations, meteorology, photolysis and base reaction-rate constants.
-2. Initialize the native HAP degradation state using the actual current cell.
-3. Generate gas trajectories in a batch before committing any cell state.
-4. If every nominal substep is accepted, call native DEGRADE for each step (using the predicted gas concentrations mapped into YCCELL and the original timestep in seconds).
-5. Otherwise run HRSOLVER for the entire cell. The original FINAL_DEGRADE and CGRID upload execute after either path.
-
-The driver previously called INIT_DEGRADE before populating RJIN for the current cell. v0.3 moves it after the rate preparation in all patched modes, including BASELINE, to use the correct photolysis inputs consistently. This is a separate numerical correction from the AI emulator. The original production source/executable is not overwritten.
-
-Validate at least BENZENE, gas/particle BaP and all metal components in the actual output, with the exact local speciation, emissions and aggregation definitions. Check OH, O3, NO3 and other oxidants relevant to degradation, and assess HAP error as a function of time, layer, season and source region. Inert pollutants can still be indirectly affected through aerosol and deposition coupling. The toy tests exercise native-degradation replay and complete fallback but do not prove atmospheric accuracy.
-
-## 12. Validation and reproducibility checklist
-
-- [ ] Verify the compiled Intel MPI executable and OpenBLAS dependencies on HX1.
-- [ ] Validate HAP inputs, DESID, ICON and BCON.
-- [ ] Compare patched BASELINE with an unmodified no-ISAM HAP EBI build; isolate the photolysis-ordering correction.
-- [ ] Confirm TRAIN and SHADOW retain EBI concentrations.
-- [ ] Confirm independent training, validation and test dates.
-- [ ] Demonstrate species-level accuracy, coverage and conservation.
-- [ ] Check short and long coupled simulations for drift.
-- [ ] Measure total elapsed time and core-hour improvement.
-- [ ] Validate nested domains, seasons and future emission scenarios.
-- [ ] Record Git commit, compiler/modules, run settings, model schema, weights, data manifests and results.
-
-Native HAP degradation is retained; ISAM acceleration remains a separate research development. The current package must not be considered a replacement for the production compliance or source-apportionment model.
-
-See [technical documentation](../CMAQ_AI/README.md) and [test status](../CMAQ_AI/TEST_STATUS.txt).
+For advanced details, see [technical documentation](../CMAQ_AI/README.md) and [test status](../CMAQ_AI/TEST_STATUS.txt).

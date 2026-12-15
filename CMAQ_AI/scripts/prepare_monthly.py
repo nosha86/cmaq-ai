@@ -71,14 +71,14 @@ def main():
         p.error("months must be unique values 1 to 12")
     if len(set(a.domains)) != len(a.domains):
         p.error("domains must be unique")
-    if a.stride < 1 or (a.days is not None and not 4 <= a.days <= min(calendar.monthrange(a.year, m)[1]+3 for m in a.months)):
-        p.error("stride must be positive; --days must be 4 through month length + 3")
     if not 1901 <= a.year <= 2099:
         p.error("year must be 1901 through 2099")
+    if a.stride < 1 or (a.days is not None and not 4 <= a.days <= min(calendar.monthrange(a.year, m)[1]+3 for m in a.months)):
+        p.error("stride must be positive; --days must be 4 through month length + 3")
     label = a.label or (a.split if a.mode == "TRAIN" else a.mode.lower())
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", label):
         p.error("label must contain only letters, digits, underscores or hyphens")
-    if a.queue and not re.fullmatch(r"[A-Za-z0-9_.@-]+", a.queue):
+    if a.queue and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.@-]*", a.queue):
         p.error("invalid queue")
     exp = BASE / "experiments" / label
     io = exp / "store_io"
@@ -97,6 +97,19 @@ def main():
             fail(f"Experiment {exp} has a different configuration; choose --label")
         if not (io / "in").is_symlink() or (io / "in").resolve() != source or not (io / "out").is_dir() or (io / "out").is_symlink():
             fail(f"Unsafe or missing experiment I/O tree: {io}")
+    if exp.is_symlink() or (BASE / "experiments").is_symlink() or io.is_symlink() or (exp / "runs").is_symlink():
+        fail("Experiment, runs and I/O roots must be real directories")
+    for name in TEMPLATES:
+        if not (ROOT / "work" / name).is_file():
+            fail(f"Missing template: {name}")
+    sr_template = (ROOT / "superrun.csh.tmplt").read_text()
+    for key in ("1111111111", "2222222222", "3333333333", "4444444444", "7777777777", "8888888888"):
+        if key not in sr_template:
+            fail(f"Missing superrun placeholder {key}")
+    for dom in a.domains:
+        template = ROOT / f"run.pbs_{GRIDS[dom][0]}.tmplt"
+        if template.read_text().count("# CMAQ_AI_EPISODE_ENV") != 1:
+            fail(f"Missing/duplicate episode marker in {template}")
     jobs = []
     for dom in GRIDS:
         if dom not in a.domains:
@@ -151,7 +164,8 @@ def main():
                     if not f.name.startswith("CCTM_") and not f.name.startswith("CTM_"):
                         shutil.copy2(f, work / f.name)
         for name in REQUIRED:
-            shutil.copy2(usable_file(name, dirs), work / name)
+            source_file = ROOT / "work" / name if name.endswith(".nml") and (ROOT / "work" / name).is_file() else usable_file(name, dirs)
+            shutil.copy2(source_file, work / name)
         for name in TEMPLATES:
             shutil.copy2(ROOT / "work" / name, work / name)
         # The current CCTM templates use the shared AI executable directly.

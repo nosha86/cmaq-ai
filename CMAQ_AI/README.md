@@ -20,6 +20,8 @@ The AI build uses a separate `CMAQ_AI/build/BLD_CCTM_v54_intel` directory. It ca
 
 ## First pilot
 
+For HX1, use the repository's 0prep_cmaq.csh automation rather than manually exporting a mode or rendering individual templates. See the [monthly workflow](../docs/HX1_USER_GUIDE.md). The generated PBS file sources episode_env.sh, which sets the experiment, mode, raw-data root and model (if needed). The following environment settings are technical reference for manual integration only.
+
 Use a separate CMAQ experiment directory and a separate `CMAQ_AI_IO_ROOT`, containing the same input tree (e.g. an `in` symlink to your original input directory) and an independent `out` directory. Parent and nest output paths and RUNID stay as before so boundary nesting can work within one experiment. Existing output must never be shared with a production run. If using superrun, set `CMAQ_AI_MODE`, `CMAQ_AI_IO_ROOT`, and `CMAQ_AI_DATA_ROOT` in the job environment before superrun, so config and IC/BC scripts see the same data root. Use `qsub -V` (or explicitly export the settings in your PBS script). The three domain PBS templates now default to the specified installation root, and accept `CMAQ_AI_WORK_ROOT` for independent rendered episode copies. Existing ICON/BCON executables and namelists must support the HAP pilot (ISAM off); validate boundary and restart species consistency first. Use fresh HAP-compatible initial conditions or a verified matching no-ISAM pilot restart. Set new start and fresh pilot boundary and initial conditions. Use the patched HAP EBI pilot with ISAM off as reference.
 
 ```tcsh
