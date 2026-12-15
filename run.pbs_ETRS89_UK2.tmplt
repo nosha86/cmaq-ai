@@ -2,6 +2,7 @@
 #PBS -lwalltime=240:00:00
 #PBS -lselect=2:ncpus=64:mpiprocs=64:mem=500gb
 
+# CMAQ_AI_EPISODE_ENV
 source /etc/profile.d/modules.sh
 module load netCDF/4.9.2-iimpi-2023a
 module load netCDF-Fortran/4.6.1-iimpi-2023a
@@ -15,4 +16,6 @@ case "${CMAQ_AI_MODE:-ORIGINAL}" in
         ;;
 esac
 cd "${CMAQ_AI_WORK_ROOT:-$CMAQ_AI_ROOT}" || exit 2
+# Scheduler spool paths and PBS_O_WORKDIR are not episode directories.
+# The generated PBS file sets CMAQ_AI_WORK_ROOT explicitly.
 exec ./superrun.csh

@@ -3,6 +3,7 @@
 #####PBS -lselect=1:ncpus=8:mpiprocs=8:ompthreads=1:mem=100gb:cpu_type=rome
 #PBS -lselect=1:ncpus=256:mem=400gb
 
+# CMAQ_AI_EPISODE_ENV
 source /etc/profile.d/modules.sh
 module purge
 module load tools/prod
@@ -16,4 +17,6 @@ export MKL_ENABLE_INSTRUCTIONS=AVX2
 # Set CMAQ_AI_WORK_ROOT to an isolated, rendered episode copy for concurrent jobs.
 export CMAQ_AI_ROOT=/gpfs/shared/nosha/defra/cmaq_ai/v5.4.tmplt_mpi2019.8.254_amd
 cd "${CMAQ_AI_WORK_ROOT:-$CMAQ_AI_ROOT}" || exit 2
+# Scheduler spool paths and PBS_O_WORKDIR are not episode directories.
+# The generated PBS file sets CMAQ_AI_WORK_ROOT explicitly.
 exec ./superrun_icbc.csh

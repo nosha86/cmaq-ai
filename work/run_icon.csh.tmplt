@@ -115,5 +115,5 @@ if ( $ICON_TYPE == profile ) then
 
 #> Executable call:
  time $BLD/$EXEC
-
- exit() 
+ set icbc_status = $status
+ exit $icbc_status 

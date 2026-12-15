@@ -1,7 +1,11 @@
-#!/bin/sh
+#!/bin/bash
 #PBS -lwalltime=240:00:00
 #PBS -lselect=2:ncpus=64:mpiprocs=64:mem=500gb
 
+if [[ "${CMAQ_AI_MODE:-ORIGINAL}" != ORIGINAL ]]; then
+    echo "Legacy missing-day recovery is not supported for CMAQ-AI; use a fresh monthly pilot experiment." >&2
+    exit 2
+fi
 source /etc/profile.d/modules.sh
 module purge
 module load netCDF/4.9.2-iimpi-2023a

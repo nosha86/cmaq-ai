@@ -45,7 +45,7 @@
        endif
        set ai_io_real = `readlink -f "$CMAQ_AI_IO_ROOT"`
        set ai_out_real = `readlink -f "$CMAQ_AI_IO_ROOT/out"`
-       set ai_prod_real = `readlink -f "$CMAQ_DATA/out"`
+       set ai_prod_real = `readlink -m "$CMAQ_AI_ROOT/../store_io/out"`
        if ( "$ai_out_real" != "$ai_io_real/out" || "$ai_out_real" == "$ai_prod_real" ) then
           echo "CMAQ-AI: pilot out must be independent of production, not a symlink."
           exit 2
