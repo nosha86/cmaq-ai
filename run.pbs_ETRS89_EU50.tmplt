@@ -9,5 +9,11 @@ module load netCDF-Fortran/4.6.1-iimpi-2023a
 
 # Set CMAQ_AI_WORK_ROOT to an isolated, rendered episode copy for concurrent jobs.
 export CMAQ_AI_ROOT=/gpfs/shared/nosha/defra/cmaq_ai/v5.4.tmplt_mpi2019.8.254_amd
+# All pilot modes, including BASELINE and TRAIN, need OpenBLAS.
+case "${CMAQ_AI_MODE:-ORIGINAL}" in
+    BASELINE|TRAIN|SHADOW|AI)
+        source "$CMAQ_AI_ROOT/CMAQ_AI/scripts/hx1_env.sh" runtime || exit 2
+        ;;
+esac
 cd "${CMAQ_AI_WORK_ROOT:-$CMAQ_AI_ROOT}" || exit 2
 exec ./superrun.csh

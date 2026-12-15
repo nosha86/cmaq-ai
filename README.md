@@ -2,7 +2,7 @@
 
 A research implementation of a hybrid physics–AI chemical transport model for the UK CMAQ modelling system on Imperial College London's HX1 HPC. The aim is to reduce the computational cost of gas-phase chemical integration while retaining the rest of CCTM.
 
-**Status: experimental research pilot (v0.3 HAP-enabled).** The native interface and synthetic/mock tests have passed, but the real Intel MPI build, atmospheric training, full coupled accuracy, chemical conservation and runtime improvement have not yet been demonstrated on HX1. No pretrained atmospheric model is included. Do not use this implementation for operational or regulatory reporting until validated.
+**Status: experimental research pilot (v0.3 HAP-enabled).** The native interface and synthetic/mock tests have passed. HX1 Intel MPI compilation was reported successful by the repository user on 15 December 2026; atmospheric training, coupled accuracy, conservation and runtime improvement still require validation. No pretrained atmospheric model is included. Do not use this implementation for operational or regulatory reporting until validated.
 
 ## Documentation and workflow
 
@@ -28,7 +28,7 @@ flowchart TD
     K --> L
 ```
 
-The neural network learns the mapping from pre-chemistry species concentrations, reaction-rate constants and physical/time-step inputs to post-chemistry concentrations. Training records now represent converged EBI substeps, not the complete solver interval. Old v0.1/v0.2 records and weights must be regenerated; the revised schema fingerprint rejects old models. It does not replace WRF, MCIP, SMOKE, MEGAN, emissions, transport, deposition, clouds or aerosol modules. Aerosol concentrations can still change indirectly when gas chemistry changes.
+The neural network learns the mapping from pre-chemistry species concentrations, reaction-rate constants and physical/time-step inputs to post-chemistry concentrations. Training records represent converged EBI substeps; the schema fingerprint checks that the trained model matches the chemistry implementation. It does not replace WRF, MCIP, SMOKE, MEGAN, emissions, transport, deposition, clouds or aerosol modules. Aerosol concentrations can still change indirectly when gas chemistry changes.
 
 Training uses Python/PyTorch on CPU or GPU; inference uses C++ and CBLAS within MPI-based CCTM, without requiring Python or a GPU during CCTM execution.
 
@@ -55,7 +55,7 @@ work/run_cctm_nest2.csh.tmplt   Second nest (UK2)
 superrun.csh.tmplt              Existing nesting workflow
 run.pbs_ETRS89_*.tmplt          PBS templates
 CMAQ_AI/
-  scripts/                     Build, patch and training launchers
+  scripts/                     Build, HX1 environment, patch and training launchers
   src/                         Fortran hooks and C++ inference
   python/                      Preparation, training, evaluation, timing
   tests/                       Synthetic and mock tests
@@ -67,6 +67,8 @@ docs/HX1_USER_GUIDE.md          Practical step-by-step guide
 The build patches separate generated copies of `hrdriver.F` and `hrsolver.F`. It also loads current-cell photolysis rates before `INIT_DEGRADE` in every pilot mode; assess this correction against the unmodified HAP EBI build separately. It does not overwrite the production chemistry source or executable. The repository does not contain the full set of HX1 binaries, input datasets, generated build directories or trained weights.
 
 ## Step-by-step HX1 instructions
+
+**Already compiled successfully? Skip to section 2.3, check ICON/BCON, then run BASELINE. No separate CCTM build is required to begin training.**
 
 Follow sections 1–10 in sequence. Start with a short HAP EBI baseline, then collect new substep data, train and validate the model. Commands are Bash unless noted. All paths use the actual installation root; example episode dates and site-specific input/environment locations must be verified.
 
@@ -97,79 +99,91 @@ export AI_BASE=/gpfs/shared/nosha/defra/cmaq_ai
 
 After a new clone, also run the export commands above. Set these three environment variables in every new shell used for the commands below. If you normally use tcsh on HX1, type `bash` before following the Bash examples. Do not mix `export` (Bash) and `setenv` (tcsh). Do not overwrite a working production directory with a clone. The branch retains the original source and adds the pilot. Some tracked work-directory symbolic links point to build directories not committed to Git; restore the required site files/binaries from the original installation rather than assuming a clone is runnable.
 
-## 2. Build the native interface and CCTM
+## 2. Load modules and compile CMAQ-AI
 
-This is a one-time build for each source/compiler configuration. If the old pilot build directory already exists, follow section 2a before running the build command below. You do not need Python/PyTorch installed to run conventional CCTM or the native AI inference; Python 3 is required by the build patchers, and PyTorch is required to train the model.
+**Only one CCTM build is required to start.** The AI-linked executable contains the full CMAQ v5.4 CB6R5HAP model, original EBI solver and native HAP degradation. BASELINE, TRAIN, SHADOW and AI all use this executable with ISAM disabled. BASELINE and TRAIN do not require a trained model. Do not build native CCTM, run build_native.sh or run bldit_cctm.csh separately for this workflow; the HX1 launcher calls both build scripts.
 
-Use an appropriate HX1 allocation and the same compiler and MPI environment as the existing CMAQ build. The repository's configuration references Intel and the existing I/O API libraries. The PBS templates load the following netCDF modules:
+### 2.1. Set up the HX1 environment (Bash)
+
+Use the same Intel MPI and netCDF environment as the existing CMAQ jobs. OpenBLAS/0.3.23-GCC-12.3.0 is available on HX1 and is the documented default. If your successful build used a different OpenBLAS module, substitute that exact version in the commands and export below.
 
 ```bash
 cd "$ROOT"
 module load netCDF/4.9.2-iimpi-2023a
 module load netCDF-Fortran/4.6.1-iimpi-2023a
+module load OpenBLAS/0.3.23-GCC-12.3.0
+export CMAQ_AI_OPENBLAS_MODULE=OpenBLAS/0.3.23-GCC-12.3.0
+
+source "$PKG/scripts/hx1_env.sh" build
 module list
 command -v mpiifort
 command -v icc
 command -v g++
 command -v python3
 command -v tcsh
-command -v make
-command -v mpirun
+```
 
-# Check the I/O API installation referenced in config_cmaq.csh:
+The helper also loads the three modules automatically, locates cblas.h and libopenblas.so under EBROOTOPENBLAS, exports BLAS_CFLAGS and BLAS_LIBS (including the runtime library path), tests the header and sets one BLAS/OpenMP thread per MPI rank. Inspect the paths if needed:
+
+```bash
+echo "$EBROOTOPENBLAS"
+find -L "$EBROOTOPENBLAS" -name cblas.h
+find -L "$EBROOTOPENBLAS" -name libopenblas.so
+echo "$BLAS_CFLAGS"
+echo "$BLAS_LIBS"
 ls -ld /gpfs/shared/nosha/defra/bin/ioapi_large/fixed_src
 ls -ld /gpfs/shared/nosha/defra/bin/ioapi_large/Linux2_x86_64ifortmpi
 ```
 
-Despite the historical installation directory name containing mpi2019.8.254, the current checked-in Intel configuration points to Intel MPI 2021.9.0 and the iimpi-2023a netCDF libraries. Use the actual compatible module/library combination in `config_cmaq.csh`, not the directory name as a version specification. Check that your site BLAS provides CBLAS headers and functions. The native build defaults to `-lblas`; if your BLAS uses different paths or library flags, set `BLAS_CFLAGS` and `BLAS_LIBS` to the site-specific values. Do not guess the HX1 module name or switch Fortran compiler families.
+The expected flags are -I<header directory> and -L<library directory> -lopenblas -Wl,-rpath,<library directory>. Plain -lblas is insufficient if the CBLAS header is not on the compiler's default path. Despite the historical installation directory name, config_cmaq.csh references Intel MPI 2021.9.0 and iimpi-2023a netCDF libraries. OpenBLAS does not replace the Intel Fortran or MPI compiler.
+
+### 2.2. Compile once (skip if successfully built)
 
 ```bash
-set -o pipefail
-tcsh CMAQ_AI/scripts/build_hx1.csh 2>&1 | tee build_cmaq_ai.log
-test -x "$PKG/build/BLD_CCTM_v54_intel/CCTM_v54_AI.exe"
-ldd "$PKG/build/BLD_CCTM_v54_intel/CCTM_v54_AI.exe"
+cd "$ROOT"
+source "$PKG/scripts/hx1_env.sh" build && (
+    set -o pipefail
+    tcsh CMAQ_AI/scripts/build_hx1.csh 2>&1 | tee build_cmaq_ai.log
+)
 ```
 
-The script compiles `ai_hooks.o` and `libcmaq_ai.so`, generates a separate CCTM Makefile, patches its copied `hrdriver.F` and `hrsolver.F`, and links the native objects. Check the log for failures and unresolved libraries. If rebuilding, archive the existing pilot BLD directory first; the build intentionally refuses to overwrite it. Retain the original executable and build configuration. See the [technical guide](CMAQ_AI/README.md) for manual patching details.
+The launcher builds the C++ inference library and Fortran hooks, generates a separate CCTM Makefile, patches the copied chemistry driver and solver and compiles the full HAP-enabled CCTM. Python 3 is needed for the patchers; PyTorch is needed later for neural-network training and evaluation. The production executable is untouched. Do not rebuild a successful executable just because documentation or PBS templates have changed.
 
-### 2a. Upgrade from v0.2 (only if an older pilot build exists)
-
-The old package trained on complete chemistry intervals and did not support native degradation. The v0.3 source fingerprint is intentionally incompatible. Archive the previous pilot build, rebuild with HAP, collect new training/validation/test data, and train a new model. For example, from the installation root:
+### 2.3. Verify the executable and runtime environment
 
 ```bash
-OLD="$PKG/build/BLD_CCTM_v54_intel"
-if [ -d "$OLD" ]; then
-    mv "$OLD" "$OLD.v02.$(date +%Y%m%d%H%M%S)"
-fi
-tcsh CMAQ_AI/scripts/build_hx1.csh
-```
-
-Do not delete the old model or training data if needed for reproducibility; do not mix it with v0.3. Original production executables remain untouched.
-
-### 2b. Check the build before starting a simulation
-
-```bash
+source "$PKG/scripts/hx1_env.sh" runtime
 export AI_EXE="$PKG/build/BLD_CCTM_v54_intel/CCTM_v54_AI.exe"
 ls -lh "$AI_EXE" "$PKG/build/libcmaq_ai.so"
-grep -n 'CMAQ_AI_PATCH_HAP_V3' "$PKG/build/BLD_CCTM_v54_intel/"hr{driver,solver}.F
-ldd "$AI_EXE" | grep -E 'cmaq_ai|mpi|netcdf|not found'
+test -x "$AI_EXE"
+ldd "$AI_EXE"
+ldd "$PKG/build/libcmaq_ai.so"
 ```
 
-There should be a patch marker in both Fortran files, the executable must be present, and no dependency should report "not found". Check the shared library on an actual compute node as well. Do not invoke the bare CCTM executable without a run script: it requires CMAQ's environment and input files.
+No shared dependency should be reported as "not found". All pilot modes link OpenBLAS, including BASELINE and TRAIN. The updated PBS templates source the helper in runtime mode on the compute node, load the chosen OpenBLAS module and check shared dependencies before starting. Submit with qsub -V to pass the chosen module and mode. If running manually, source the runtime helper in the launching Bash shell. Do not execute CCTM directly without a rendered run script and its input environment.
 
-The repository includes a toy regression test under `CMAQ_AI/tests/test_patch.sh`. Run this in a separate scratch copy with a matching GNU Fortran/C++ build of the native library, not against the HX1 Intel objects. For example, in an allocated shell with GNU compilers, BLAS, NumPy and Python available:
+### 2.4. Check ICON and BCON
+
+The CCTM build does not build ICON or BCON. The existing nesting workflow calls these independently. Check the actual files in the episode working directory:
 
 ```bash
-TEST_DIR=$(mktemp -d)
-mkdir "$TEST_DIR/CMAQ_AI"
-cp -a "$PKG"/{scripts,src,tests,python,requirements.txt} "$TEST_DIR/CMAQ_AI/"
-cd "$TEST_DIR/CMAQ_AI"
-FC=gfortran CXX=g++ bash scripts/build_native.sh
-bash tests/test_patch.sh
-cd "$ROOT"
+export CMAQ_AI_WORK_ROOT="$ROOT"
+for f in ICON_v54.exe BCON_v54.exe; do
+    test -x "$CMAQ_AI_WORK_ROOT/work/$f" || echo "Missing executable: $f"
+done
+for f in ICON_v54.cfg BCON_v54.cfg; do
+    test -r "$CMAQ_AI_WORK_ROOT/work/$f" || echo "Missing configuration: $f"
+done
+find "$CMAQ_AI_WORK_ROOT/work" -maxdepth 1 -xtype l -print
 ```
 
-This checks the toy gas and HAP replay paths, not the actual HAP mechanism or atmospheric accuracy. Do not use the toy weights for CMAQ.
+If either is missing, restore or link the corresponding existing HAP-compatible ICON/BCON executable and configuration from your working CMAQ installation. Verify its actual path, species mapping and required namelists; do not overwrite files or use incompatible binaries. If working versions already exist, no recompilation is required. The pilot generates IC/BC in its own output tree.
+
+### 2.5. Is a separate conventional CCTM build needed?
+
+Not for initial BASELINE or TRAIN. Use BASELINE, not ORIGINAL, in the run templates. ORIGINAL selects the existing production executable/settings. BASELINE selects the new executable and runs EBI with native HAP degradation, without model weights.
+
+For independent scientific qualification, compare patched BASELINE against an unmodified CB6R5HAP CCTM configured without ISAM to isolate the current-cell photolysis ordering correction. Use an existing matching executable if available or compile a separate conventional build later. Keep that comparison in a separate run and output configuration. It is not a prerequisite for collecting training data.
 
 ## 3. Prepare an independent pilot experiment
 
@@ -282,7 +296,7 @@ test -f "$CMAQ_AI_WORK_ROOT/superrun.csh"
 qsub -V "$CMAQ_AI_WORK_ROOT/run_hap_eu50.pbs"
 ```
 
-The PBS path in the example is the copy made above. For other domains/episodes, submit the corresponding prepared job file. Use `qstat -u "$USER"` to monitor the job and inspect its standard output/error and the domain logs in the experiment output tree. Check the exit status and actual output files rather than treating job completion alone as a successful simulation. Check PBS resource requests against `NPCOL * NPROW` in the rendered CCTM script. The parent template originally uses 8 x 8 MPI ranks; retain or adjust decomposition according to your actual allocation. Pass variables to compute jobs explicitly or with `qsub -V`, and check the logged mode and executable before accepting results. Use the patched HAP BASELINE with ISAM off for numerical comparison. Also compare this baseline with an unmodified no-ISAM HAP EBI build to quantify the current-cell photolysis ordering correction; do not attribute that correction to AI.
+The PBS path in the example is the copy made above. If you already rendered a PBS job, refresh it from the updated template while retaining your site-specific resource settings. The updated template loads OpenBLAS for every pilot mode. For other domains/episodes, submit the corresponding prepared job file. Use `qstat -u "$USER"` to monitor the job and inspect its standard output/error and the domain logs in the experiment output tree. Check the exit status and actual output files rather than treating job completion alone as a successful simulation. Check PBS resource requests against `NPCOL * NPROW` in the rendered CCTM script. The parent template originally uses 8 x 8 MPI ranks; retain or adjust decomposition according to your actual allocation. Pass variables to compute jobs explicitly or with `qsub -V`, and check the logged mode and executable before accepting results. Use the patched HAP BASELINE with ISAM off for numerical comparison. For scientific qualification, compare separately with unmodified no-ISAM HAP EBI (section 2.5); this is not required before initial training.
 
 ## 5. Generate paired training data
 
@@ -309,7 +323,7 @@ training_data_hap_v03/train/GRID_NAME/CTM_APPL/EXECUTION_ID/
   rank_*.bin
 ```
 
-A stride of 1000 selects approximately 0.1% of cells per chemistry call. Each selected cell writes one record for each converged EBI substep, including reduced adaptive intervals. Each record contains YC0 (pre-substep), base RKI_SAV, eight physical/time inputs (first feature is actual DTC in minutes), and YC (post-substep). The sampler is deterministic, not stratified. Do not use hourly ACONC output. The number of records and required disk space increase with the number of substeps. Use fresh v0.3 split directories; old full-interval data and weights are incompatible.
+A stride of 1000 selects approximately 0.1% of cells per chemistry call. Each selected cell writes one record for each converged EBI substep, including reduced adaptive intervals. Each record contains YC0 (pre-substep), base RKI_SAV, eight physical/time inputs (first feature is actual DTC in minutes), and YC (post-substep). The sampler is deterministic, not stratified. Do not use hourly ACONC output. The number of records and required disk space increase with the number of substeps. Use independent training, validation and test directories, with the same source fingerprint.
 
 Inspect sample counts, schema, logs and disk usage. For example:
 
@@ -448,8 +462,8 @@ Overall speedup = baseline elapsed time / AI elapsed time.
 
 | Symptom | First checks |
 | --- | --- |
-| Build directory already exists | Archive the old pilot build and rebuild; do not overwrite production. |
-| Compiler or CBLAS error | Check Intel MPI, header paths, BLAS flags and compiler ABI; review the build log. |
+| Build directory already exists | If compilation succeeded, skip the build and verify the executable; otherwise check the build log. |
+| cblas.h: No such file or directory | Source CMAQ_AI/scripts/hx1_env.sh build and check the OpenBLAS module, EBROOTOPENBLAS, BLAS_CFLAGS and BLAS_LIBS. |
 | Unresolved shared library | Inspect `ldd` and module environment on the compute node. |
 | Missing work namelist or binary | Restore required original site files or rebuild HAP-compatible ICON/BCON; check broken symlinks. |
 | Pilot I/O root rejected | Ensure `in` and independent non-symlink `out` exist; check resolved paths. |
@@ -477,7 +491,7 @@ Validate at least BENZENE, gas/particle BaP and all metal components in the actu
 
 ## 12. Validation and reproducibility checklist
 
-- [ ] Compile the actual Intel MPI build on HX1.
+- [ ] Verify the compiled Intel MPI executable and OpenBLAS dependencies on HX1.
 - [ ] Validate HAP inputs, DESID, ICON and BCON.
 - [ ] Compare patched BASELINE with an unmodified no-ISAM HAP EBI build; isolate the photolysis-ordering correction.
 - [ ] Confirm TRAIN and SHADOW retain EBI concentrations.

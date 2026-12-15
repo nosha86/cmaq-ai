@@ -7,12 +7,14 @@ This package targets the uploaded CMAQ v5.4 CB6R5HAP EBI driver and Intel MPI wo
 ## HX1 setup
 
 ```bash
-ROOT=/gpfs/shared/nosha/defra/cmaq_ai/v5.4.tmplt_mpi2019.8.254_amd
-cd "$ROOT"
-# Load the same Intel MPI/compiler and libraries as your original job; CBLAS development headers/library also required.
-# Optionally export BLAS_CFLAGS and BLAS_LIBS for your site BLAS (default -lblas).
+cd /gpfs/shared/nosha/defra/cmaq_ai/v5.4.tmplt_mpi2019.8.254_amd
+# Use the exact OpenBLAS module from your successful build, if different.
+export CMAQ_AI_OPENBLAS_MODULE=OpenBLAS/0.3.23-GCC-12.3.0
+source CMAQ_AI/scripts/hx1_env.sh build
 tcsh CMAQ_AI/scripts/build_hx1.csh
 ```
+
+If compiled successfully, skip the build and use `source CMAQ_AI/scripts/hx1_env.sh runtime`. The full CCTM executable supports BASELINE, TRAIN, SHADOW and AI. No separate native CCTM build is required to begin training. Follow the [HX1 user guide](../docs/HX1_USER_GUIDE.md) for module details, ICON/BCON and PBS submission.
 
 The AI build uses a separate `CMAQ_AI/build/BLD_CCTM_v54_intel` directory. It calls BLDMAKE in makefile-only mode, patches the generated copies of `hrdriver.F` and `hrsolver.F`, adds native objects to the exact BLDMAKE final link rule, and compiles. It does not overwrite the original executable or the upstream solver. The original run mode remains unchanged. Clone checkout excludes binaries and some symlink targets; existing HX1 prerequisites (input datasets, compiled ICON/BCON tools, library modules, namelists and symlink destinations) must be checked. The build must be run in the specified installation root; templates may be copied into monthly working directories as before. `CMAQ_AI_ROOT` always points to the source/model installation, not the working copy.
 
@@ -37,22 +39,22 @@ The CB6R5HAP configuration uses the same internal CB6R5 gas mechanism and adds N
 
 ## Architecture and operating modes
 
-The patched HRSOLVER records `YC0` immediately before a converged numerical substep and `YC` immediately after convergence, base `RKI_SAV`, and eight physical/time features. The first time feature is actual `DTC` in minutes, including adaptive reductions; the second is nominal `EBI_TMSTEP`, and the third is `N_EBI_STEPS`. Inference batches over a horizontal layer and iterates the model at nominal substeps, retaining the complete gas trajectory. Only if every substep passes the range and finite checks is the cell committed to the AI path. The native `INIT_DEGRADE`, `DEGRADE` and `FINAL_DEGRADE` routines then execute, using predicted species mapped into YCCELL at each substep. Failed or oversized trajectories use original EBI for the entire cell before native HAP state is changed. Passive and aerosol HAPs continue through normal CCTM processing. Native CGRID conversions and units are retained. The schema is incompatible with old full-interval training data and weights.
+The patched HRSOLVER records `YC0` immediately before a converged numerical substep and `YC` immediately after convergence, base `RKI_SAV`, and eight physical/time features. The first time feature is actual `DTC` in minutes, including adaptive reductions; the second is nominal `EBI_TMSTEP`, and the third is `N_EBI_STEPS`. Inference batches over a horizontal layer and iterates the model at nominal substeps, retaining the complete gas trajectory. Only if every substep passes the range and finite checks is the cell committed to the AI path. The native `INIT_DEGRADE`, `DEGRADE` and `FINAL_DEGRADE` routines then execute, using predicted species mapped into YCCELL at each substep. Failed or oversized trajectories use original EBI for the entire cell before native HAP state is changed. Passive and aerosol HAPs continue through normal CCTM processing. Native CGRID conversions and units are retained. The schema fingerprint checks the source and feature layout against the trained model.
 
 The emulator is a compact multi-output residual MLP trained in PyTorch, using a signed asinh transform of inputs and a scaled residual in concentration-transform space. It exports plain float32 weights to C++/CBLAS, with float64 data crossing the Fortran/C++ boundary. This is an intentional CPU-first design for HX1 MPI jobs, not an implementation of the paper's attention network or a GPU runtime. Training can use CUDA. Inference runs in batches over each rank's horizontal layer for each nominal substep (internally chunked at 1024); one model per rank, no Python or LibTorch in the simulation. The conservative initial implementation repeats rate preparation in the normal driver loop after the AI prepass. That has overhead; a measured performance result is necessary before optimizing it away.
 
 `CMAQ_AI_MODE` is a new environment variable (not an EPA option):
 
-* ORIGINAL: runs unchanged EBI chemistry; includes lightweight timing instrumentation.
+* BASELINE: uses the patched executable with EBI, HAP and lightweight timing. The templates translate BASELINE to ORIGINAL internally; at template level ORIGINAL selects production CCTM.
 * TRAIN: runs EBI and extracts deterministically sampled pairs. Requires a new directory for each executable invocation.
 * SHADOW: predicts with AI but always uses EBI for concentration updates; logs accepted predictions and sum of squared log10 concentration errors (over accepted cells and all mechanism species).
 * AI: replaces EBI only for accepted predictions; invalid or out-of-range cells use EBI. A missing model or schema mismatch causes a hard startup error. This mode is experimental.
 
 ISAM, DDM/sens, integrated reaction-rate analysis, and EBI debug/statistics builds are unsupported in TRAIN/SHADOW/AI. Native HAP degradation is supported. No exact elemental balance or formal uncertainty estimator is implemented. The nominal AI substeps do not reproduce EBI's adaptive retry schedule; HAP loss may differ as a result. The pilot moves INIT_DEGRADE after rate preparation to supply current-cell RJIN in every mode. Compare patched BASELINE to unmodified no-ISAM HAP EBI independently to characterize this correction. SHADOW always retains the native EBI trajectory, so its gas error metric does not measure HAP error; validate HAP fields in AI runs.
 
-## 1. Installation and baseline (HX1)
+## Optional manual integration (not required on HX1)
 
-Use the same modules, compiler, MPI, netCDF and I/O API settings as your working CMAQ v5.4 run. Keep the production executable untouched. Copy the flattened, already working `BLD_CCTM...` directory (not the top-level Git repository) into a separate pilot directory, and ensure the files are real copies, not links back to production. Set your own paths. The package assumes Linux x86-64, little endian, default 32-bit Fortran INTEGER and 64-bit REAL(8), and a CBLAS-compatible BLAS. No compiler `-ffast-math`/`-Ofast` for the inference library; avoid flags altering default integer/real widths. Original CMAQ may need its existing extended fixed-line compiler flag.
+Skip this section if using the HX1 build launcher. It is for developers integrating a different flattened build tree. Use the same modules, compiler, MPI, netCDF and I/O API settings as your working CMAQ v5.4 run. Keep the production executable untouched. Copy the flattened, already working `BLD_CCTM...` directory (not the top-level Git repository) into a separate pilot directory, and ensure the files are real copies, not links back to production. Set your own paths. The package assumes Linux x86-64, little endian, default 32-bit Fortran INTEGER and 64-bit REAL(8), and a CBLAS-compatible BLAS. No compiler `-ffast-math`/`-Ofast` for the inference library; avoid flags altering default integer/real widths. Original CMAQ may need its existing extended fixed-line compiler flag.
 
 ```bash
 export PKG=/your/path/CMAQ_AI
@@ -80,7 +82,7 @@ If the Makefile helper cannot find the exact final link recipe, edit only the ex
 
 Never replace existing MPI/I/O API/netCDF flags or add the native object to compilation-only commands. If recompiling produces no link step, remove the pilot executable and its `hrdriver.o` then rebuild. Do not rerun bldit after patching unless intentionally rebuilding the pilot from scratch; it may overwrite the source. Backups `*.cmaq_ai_original` are created by the patchers. Source fingerprint includes visible `hr*`, `rxns_*`, mechanism and selected aerosol/degradation files in the flat build. It is not a complete executable hash. Record compiler flags, run options, source revision and emissions configuration separately. The same patched chemistry source must be used for training and inference; changing the mechanism requires retraining. If the patch refuses the driver, supply the local source and Makefile for adaptation instead of forcing it.
 
-Run the existing CCTM script with the new executable and ORIGINAL mode; compare against unmodified CMAQ before collecting data. Use the same date, restart, compiler and MPI layout. Compare concentrations, aerosol fields and other diagnostics. Expect TRAIN/SHADOW to agree with patched BASELINE; compare the unmodified baseline separately because of the intentional photolysis ordering correction. Investigate differences. The run script must point to the new executable and a separate output directory. The package does not supply your site-specific CCTM run script or inputs.
+In the repository templates use BASELINE, not ORIGINAL. BASELINE selects the AI-linked executable and runs EBI. A separate unmodified no-ISAM reference comparison is needed for scientific qualification, not for starting training. Use the same date, restart, compiler and MPI layout. Compare concentrations, aerosol fields and other diagnostics. Expect TRAIN/SHADOW to agree with patched BASELINE; compare the unmodified baseline separately because of the intentional photolysis ordering correction. Investigate differences. The run script must point to the new executable and a separate output directory. The repository supplies the site-specific templates, but not local input data or compiled ICON/BCON.
 
 ## 2. Collect paired chemical data
 

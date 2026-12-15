@@ -1,5 +1,5 @@
 # v0.3 HAP-preserving substep pilot
-14 December 2026
+15 December 2026
 
 Passed locally with GNU Fortran/C++ and BLAS on a mock driver and solver:
 - Both driver and solver patch and compile; linked Fortran/C++ native runtime.
@@ -10,4 +10,4 @@ Passed locally with GNU Fortran/C++ and BLAS on a mock driver and solver:
 - Second predicted substep outside the training range: four full EBI fallback calls, eight native HAP degradation calls, no partial AI state committed.
 - Actual GitHub CB6R5 driver/solver source anchors checked; patched source and Fortran hooks match locally tested Git blob hashes.
 
-The mock degradation is an analytic toy, not EPA's real HAP mechanism. Prior v0.1 synthetic PyTorch export/native parity and fallback tests also passed. No atmospheric model is supplied. Actual HX1 Intel MPI compilation, real HAP/CB6R5 extraction and training, HAP/chemical-family conservation, coupled atmospheric accuracy and measured runtime remain unverified. ISAM/DDM/IRR remain unsupported. The production configuration is unchanged. Check the current-cell photolysis ordering correction against the unmodified HAP baseline separately before assessing AI error.
+The mock degradation is an analytic toy, not EPA's real HAP mechanism. Synthetic PyTorch export/native parity and fallback tests also passed. No atmospheric model is supplied. HX1 Intel MPI compilation was reported successful by the repository user on 15 December 2026; the compiled binary and logs were not independently inspected. Real HAP/CB6R5 extraction and training, HAP/chemical-family conservation, coupled atmospheric accuracy and measured runtime remain unverified. ISAM/DDM/IRR remain unsupported. The production configuration is unchanged. Check the current-cell photolysis ordering correction against the unmodified HAP baseline separately before assessing AI error.
