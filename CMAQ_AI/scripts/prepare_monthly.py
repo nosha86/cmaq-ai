@@ -52,6 +52,7 @@ def main():
     p.add_argument("--site-root", type=Path, default=BASE,
                    help="parent of existing working monthly directories")
     p.add_argument("--icbc-work", type=Path, help="fallback work directory with HAP ICON/BCON and configs")
+    p.add_argument("--parent-out", type=Path, help="existing compatible parent out directory; only for UK10-only or UK2-only fixed-boundary tests")
     p.add_argument("--model", type=Path)
     p.add_argument("--stride", type=int, default=1000)
     p.add_argument("--days", type=int, help="short test duration including 3 spin-up days; default full month")
@@ -71,6 +72,8 @@ def main():
         p.error("months must be unique values 1 to 12")
     if len(set(a.domains)) != len(a.domains):
         p.error("domains must be unique")
+    if a.parent_out and (len(a.domains) != 1 or a.domains[0] not in ("UK10", "UK2")):
+        p.error("--parent-out requires exactly one nested domain, UK10 or UK2")
     if not 1901 <= a.year <= 2099:
         p.error("year must be 1901 through 2099")
     if a.stride < 1 or (a.days is not None and not 4 <= a.days <= min(calendar.monthrange(a.year, m)[1]+3 for m in a.months)):
@@ -88,9 +91,14 @@ def main():
         fail(f"Input tree missing: {source}; specify --source-in")
     if not AI_EXE.is_file() or not os.access(AI_EXE, os.X_OK):
         fail(f"Compile CMAQ-AI first: {AI_EXE}")
+    fixed_parent = a.parent_out.resolve() if a.parent_out else None
+    if fixed_parent and (not fixed_parent.is_dir() or fixed_parent == io / "out" or exp in fixed_parent.parents):
+        fail(f"Invalid external parent output root: {fixed_parent}")
     manifest = {"mode": a.mode, "split": a.split, "year": a.year, "source_in": str(source),
                 "model": str(a.model.resolve()) if a.model else None,
-                "openblas": a.openblas, "stride": a.stride, "days": a.days}
+                "openblas": a.openblas, "stride": a.stride, "days": a.days,
+                "parent_out": str(fixed_parent) if fixed_parent else None,
+                "fixed_child": a.domains[0] if fixed_parent else None}
     if exp.exists():
         mf = exp / "experiment.json"
         if not mf.is_file() or json.loads(mf.read_text()) != manifest:
@@ -111,6 +119,7 @@ def main():
         if template.read_text().count("# CMAQ_AI_EPISODE_ENV") != 1:
             fail(f"Missing/duplicate episode marker in {template}")
     jobs = []
+    parent_links = []
     for dom in GRIDS:
         if dom not in a.domains:
             continue
@@ -132,6 +141,22 @@ def main():
             met = source / "met" / grid / ep
             if not (met / "GRIDDESC").is_file():
                 fail(f"Missing GRIDDESC: {met}; check input root and episode")
+            if fixed_parent:
+                parent_grid = GRIDS["EU50" if dom == "UK10" else "UK10"][0]
+                start = dt.date(a.year, m, 1) - dt.timedelta(days=3)
+                for offset in range(days):
+                    day = start + dt.timedelta(days=offset)
+                    fname = f"CCTM_CONC_v54_intel_erg_{day:%Y%m%d}.nc"
+                    rel = Path(parent_grid) / "cctm" / ep / fname
+                    src = fixed_parent / rel
+                    target = io / "out" / rel
+                    if not src.is_file() or src.stat().st_size == 0:
+                        fail(f"Missing fixed parent concentration file: {src}")
+                    if target.exists() or target.is_symlink():
+                        if not target.is_symlink() or target.resolve() != src.resolve():
+                            fail(f"Unexpected existing parent file: {target}")
+                    else:
+                        parent_links.append((src.resolve(), target))
             if dest.exists() or dest.is_symlink():
                 fail(f"Job directory exists: {dest}; use a fresh label or prepare only new months/domains")
             jobs.append((dom, grid, code, m, ep, episode(ny, nm), days,
@@ -139,6 +164,8 @@ def main():
     print(f"Mode={a.mode} split={a.split} I/O={io}")
     for _, grid, _, m, ep, _, days, _, dest, _ in jobs:
         print(f"{grid} month {m}: {ep}, {days} days incl. spin-up -> {dest}")
+    if fixed_parent:
+        print(f"Fixed external parent outputs: {fixed_parent}; {len(parent_links)} file links to stage")
     if a.dry_run:
         return
     if not exp.exists():
@@ -148,6 +175,11 @@ def main():
         write(exp / "experiment.json", json.dumps(manifest, indent=2) + "\n")
     if raw is not None:
         raw.mkdir(parents=True, exist_ok=True)
+    # The experiment manifest locks the child domain when external boundaries are used.
+    # Link individual concentration inputs, never a writable output directory.
+    for source_file, target in parent_links:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.symlink_to(source_file)
     commands = {}
     for dom, grid, code, m, ep, nxt, days, nextdays, dest, dirs in jobs:
         work = dest / "work"
@@ -210,6 +242,9 @@ def main():
             submit = exp / f"run_{grid}_{stamp}.sh"
         write(submit, "#!/bin/bash\nset -e\n" + "\n".join(lines) + "\n", True)
         print("Review then run:", submit)
-    print("No jobs submitted. Complete EU50 before UK10, and UK10 before UK2 for matching episodes.")
+    if fixed_parent:
+        print("No jobs submitted. Fixed parent concentrations staged; verify HAP compatibility and time coverage.")
+    else:
+        print("No jobs submitted. Complete EU50 before UK10, and UK10 before UK2 for matching episodes.")
 if __name__ == "__main__":
     main()

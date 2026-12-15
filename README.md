@@ -259,9 +259,30 @@ bash "$EXP/run_ETRS89_UK2.sh"
 
 This uses calendar month length + three spin-up days (34 for July, 33 for September, etc.) and automatically substitutes the current and next episode IDs. December's next episode is January of the next year. Keep the existing PBS resource requests or adjust them before submission to match the MPI decomposition and your allocation.
 
-To prepare all 12 months, use --months 1 2 3 4 5 6 7 8 9 10 11 12. To prepare UK2 only, use --domains UK2, but the matching UK10 outputs must already exist in that same experiment's I/O root. The helper will not silently link to production parent output. Additional domains/months may be prepared later under the same label if the experiment settings match. It refuses to overwrite existing monthly directories and generates a separate timestamped submission list when adding jobs, so use the newly printed script path. For a fresh rerun use another --label.
+To prepare all 12 months, use --months 1 2 3 4 5 6 7 8 9 10 11 12. To prepare UK2 only, use --domains UK2, but the matching UK10 outputs must already exist in that same experiment's I/O root. The helper will not silently link to production parent output; the explicit fixed-boundary option below is available. Additional domains/months may be prepared later under the same label if the experiment settings match. It refuses to overwrite existing monthly directories and generates a separate timestamped submission list when adding jobs, so use the newly printed script path. For a fresh rerun use another --label.
 
 The regular superrun templates are used by this automation. The IC/BC-only and missing-day recovery templates are legacy specialist workflows, not needed for the normal pilot sequence. The missing-day recovery template is not supported in pilot modes; use a fresh monthly label for a failed pilot rather than sharing or overwriting outputs.
+
+
+### UK2-only runs using existing UK10 outputs (your current workflow)
+
+If you already have compatible parent CCTM concentrations from your existing runs and want to evaluate the AI only inside UK2, you do not need to rerun the parent domains. Use --parent-out to point to the existing **out** directory, not to the UK10 subdirectory. The script checks all required daily parent concentration filenames for the episode, including its spin-up, and creates individual input-file links inside the new experiment. It never links the entire output directory and prevents preparation of a parent-domain job in a fixed-boundary experiment. Verify the input files actually contain HAP-compatible concentrations, all required layers, and matching timestamps/grid; existence checks alone cannot establish that. These files are read as boundary/initial condition inputs by ICON/BCON and are not modified by the child job.
+
+Example for July 2025, using the existing production UK10 concentrations (substitute the actual path if different):
+
+```bash
+export PARENT_OUT=/gpfs/shared/nosha/defra/cmaq/store_io/out
+
+tcsh "$TMPL/0prep_cmaq.csh" BASELINE \
+    --year 2025 --months 7 --domains UK2 --label baseline_uk2 \
+    --parent-out "$PARENT_OUT" \
+    --source-in "$SOURCE_IN" --site-root "$SITE_ROOT"
+
+EXP="$BASE/experiments/baseline_uk2"
+bash "$EXP/run_ETRS89_UK2.sh"
+```
+
+You can use the same --domains UK2 --parent-out "$PARENT_OUT" options for TRAIN (with its split), SHADOW and AI. Use separate experiment labels and the same fixed parent data for the paired baseline and AI comparisons. For example, generate only UK2 training months with TRAIN --split train --months 1 5 7 11 --domains UK2 and the same parent-out, source-in and site-root settings; use separate dates for val/test. This is a fixed-boundary UK2 experiment, not a test of AI propagation from EU50/UK10. Do not prepare EU50 or UK10 under that same UK2 experiment label.
 
 ## 5. Prepare TRAIN runs using the same monthly workflow
 
@@ -294,7 +315,7 @@ bash "$EXP/run_ETRS89_UK10.sh"
 bash "$EXP/run_ETRS89_UK2.sh"
 ```
 
-Repeat with EXP="$BASE/experiments/val" and EXP="$BASE/experiments/test". All three splits run in TRAIN mode because labels must come from EBI. The example collects data from all three grids. For domain-specific experiments, choose only the domains needed and prepare matching parent outputs first. Do not use test data for model selection.
+Repeat with EXP="$BASE/experiments/val" and EXP="$BASE/experiments/test". All three splits run in TRAIN mode because labels must come from EBI. The example collects data from all three grids. For domain-specific experiments, choose only the domains needed and prepare matching parent outputs first, or explicitly use --parent-out as shown in step 4. Do not use test data for model selection.
 
 The binary data are written under:
 
@@ -442,7 +463,7 @@ Measure full CCTM elapsed time, core-hours, accepted/fallback fractions and chem
 | Missing ICON/BCON or .cfg | Supply --site-root or --icbc-work with working CB6R5HAP site files. |
 | Missing GRIDDESC | Correct --source-in or the episode/domain. |
 | Existing monthly directory | Use a fresh --label or prepare only missing domains/months. No overwrite. |
-| Missing parent concentrations | Complete matching parent jobs in the same experiment first. |
+| Missing parent concentrations | Complete matching parent jobs in the same experiment first, or use --parent-out for a fixed-boundary nested-only run. |
 | No rank files | Verify TRAIN mode, split, sampling stride, CCTM completion and raw data directory. |
 | Schema/date mismatch | Verify independent dates and consistent mechanism and source fingerprint. |
 | Slow AI or high fallback | Check coverage, duplicated rate preparation, BLAS and MPI layout. Retain EBI until validated. |
