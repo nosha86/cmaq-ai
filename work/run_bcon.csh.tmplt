@@ -121,5 +121,5 @@ if ( $BCON_TYPE == regrid ) then
 
 #> Executable call:
  time $BLD/$EXEC
-
- exit() 
+ set icbc_status = $status
+ exit $icbc_status 

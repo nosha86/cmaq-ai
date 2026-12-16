@@ -48,6 +48,45 @@ echo 'Start Model Run At ' `date`
 #> is located by default).
  set BLD       = ${CMAQ_HOME}/work
  set EXEC      = CCTM_${VRSN}.exe
+ # Opt-in CMAQ-AI pilot. ORIGINAL retains existing HAP/ISAM configuration.
+ if ( ! $?CMAQ_AI_MODE ) setenv CMAQ_AI_MODE ORIGINAL
+ set ai_pilot = N
+ switch ( "$CMAQ_AI_MODE" )
+ case ORIGINAL:
+    breaksw
+ case BASELINE:
+ case TRAIN:
+ case SHADOW:
+ case AI:
+    set ai_pilot = Y
+    set MECH = cb6r5hap_ae7_aq
+    set ai_mechdir = "$CMAQ_REPO/CCTM/src/MECHS/$MECH"
+    # Retain the UK CB6R5HAP mapping; allow an episode-specific override.
+    if ( ! $?CMAQ_AI_DESID_NML ) then
+       setenv CMAQ_AI_DESID_NML "$BLD/CMAQ_Control_DESID_cb6r5hap_ae7_aq.nml"
+    endif
+    if ( ! -f "$CMAQ_AI_DESID_NML" ) exit 2
+    set ai_build_dir = "$CMAQ_AI_ROOT/CMAQ_AI/build/BLD_CCTM_v54_${compilerString}"
+    set ai_exec = "$ai_build_dir/CCTM_v54_AI.exe"
+    if ( ! -x "$ai_exec" || ! -f "$ai_build_dir/CCTM_v54.cfg" ) then
+       echo "CMAQ-AI: build pilot executable first: $ai_exec"
+       exit 2
+    endif
+    if ( "$CMAQ_AI_MODE" == "SHADOW" || "$CMAQ_AI_MODE" == "AI" ) then
+       if ( ! $?CMAQ_AI_MODEL ) then
+          echo "CMAQ-AI: set CMAQ_AI_MODEL to trained model.bin."
+          exit 2
+       endif
+       if ( ! -f "$CMAQ_AI_MODEL" ) exit 2
+    endif
+    setenv OMP_NUM_THREADS 1
+    setenv OPENBLAS_NUM_THREADS 1
+    setenv MKL_NUM_THREADS 1
+    breaksw
+ default:
+    echo "CMAQ-AI: unknown mode $CMAQ_AI_MODE"
+    exit 2
+ endsw
 
 #> Output Each line of Runscript to Log File
  if ( $CTM_DIAG_LVL != 0 ) set echo
@@ -93,6 +132,7 @@ echo "---CMAQ EXECUTION ID: $EXECUTION_ID ---"
 
 #> Keep or Delete Existing Output Files
 set CLOBBER_DATA = TRUE
+ if ( "$ai_pilot" == "Y" ) set CLOBBER_DATA = FALSE
 
 #> Logfile Options
 #> Master Log File Name; uncomment to write standard output to a log, otherwise write to screen
@@ -220,6 +260,7 @@ set EMISpath  = $INPDIR/in/emission #> surface emissions input directory
 set METpath   = $INPDIR/in/met/hhhhhhhhhh/cccccccccc              #> meteorology input directory
 #set JVALpath  = $INPDIR/jproc            #> offline photolysis rate table directory
 set OMIpath   = $BLD                      #> ozone column data for the photolysis model
+ if ( "$ai_pilot" == "Y" ) set OMIpath = "$CMAQ_REPO/CCTM/src/phot/inline"
 set LUpath    = $INPDIR/surface           #> BELD landuse data for windblown dust model
 set SZpath    = $INPDIR/in/surf_open/s04.cnv_to_ioapi/out
 
@@ -272,7 +313,11 @@ while ($TODAYJ <= $STOP_DAY )  #>Compare dates in terms of YYYYJJJ
 
   #> Copy Model Configuration To Output Folder
   if ( ! -d "$OUTDIR" ) mkdir -p $OUTDIR
-  cp $BLD/CCTM_${VRSN}.cfg $OUTDIR/CCTM_${CTM_APPL}.cfg
+  if ( "$ai_pilot" == "Y" ) then
+     cp "$ai_build_dir/CCTM_v54.cfg" "$OUTDIR/CCTM_${CTM_APPL}.cfg"
+  else
+     cp $BLD/CCTM_${VRSN}.cfg $OUTDIR/CCTM_${CTM_APPL}.cfg
+  endif
 
 # =====================================================================
 #> Input Files (Some are Day-Dependent)
@@ -334,6 +379,7 @@ while ($TODAYJ <= $STOP_DAY )  #>Compare dates in terms of YYYYJJJ
   #>
   setenv DESID_CTRL_NML ${BLD}/CMAQ_Control_DESID.nml
   setenv DESID_CHEM_CTRL_NML ${BLD}/CMAQ_Control_DESID_${MECH}.nml
+  if ( "$ai_pilot" == "Y" ) setenv DESID_CHEM_CTRL_NML "$CMAQ_AI_DESID_NML"
 
   #> The following namelist configures aggregated output (via the Explicit and Lumped
   #> Air Quality Model Output (ELMO) Module), domain-wide budget output, and chemical
@@ -343,6 +389,7 @@ while ($TODAYJ <= $STOP_DAY )  #>Compare dates in terms of YYYYJJJ
   #> The following namelist controls the mapping of meteorological land use types and the NH3 and Hg emission
   #> potentials
   setenv STAGECTRL_NML ${BLD}/CMAQ_Control_STAGE.nml
+  if ( "$ai_pilot" == "Y" ) setenv STAGECTRL_NML "$CMAQ_REPO/CCTM/src/depv/stage/CMAQ_Control_STAGE.nml"
 
 
   #> Spatial Masks For Emissions Scaling
@@ -615,6 +662,7 @@ setenv N_EMIS_GR 30
 
 #> Integrated Source Apportionment Method (ISAM) Options
  setenv CTM_ISAM Y
+ if ( "$ai_pilot" == "Y" ) setenv CTM_ISAM N
  if ( $?CTM_ISAM ) then
     if ( $CTM_ISAM == 'Y' || $CTM_ISAM == 'T' ) then
        setenv SA_IOLIST ${WORKDIR}/isam_control.txt
@@ -821,6 +869,19 @@ setenv N_EMIS_GR 30
 
   #> check for photolysis input data
   setenv CSQY_DATA ${NMLpath}/CSQY_DATA_$MECH
+  if ( "$ai_pilot" == "Y" ) then
+     setenv gc_matrix_nml "$ai_mechdir/GC_$MECH.nml"
+     setenv ae_matrix_nml "$ai_mechdir/AE_$MECH.nml"
+     setenv nr_matrix_nml "$ai_mechdir/NR_$MECH.nml"
+     setenv tr_matrix_nml "$CMAQ_REPO/CCTM/src/MECHS/trac0/Species_Table_TR_0.nml"
+     setenv CSQY_DATA "$ai_mechdir/CSQY_DATA_$MECH"
+     foreach ai_file ( "$gc_matrix_nml" "$ae_matrix_nml" "$nr_matrix_nml" "$tr_matrix_nml" "$CSQY_DATA" "$DESID_CHEM_CTRL_NML" )
+        if ( ! -f "$ai_file" ) then
+           echo "CMAQ-AI: missing input $ai_file"
+           exit 2
+        endif
+     end
+  endif
 
   if (! (-e $CSQY_DATA ) ) then
      echo " $CSQY_DATA  not found "
@@ -854,7 +915,27 @@ setenv N_EMIS_GR 30
   #> Executable call for multi PE, configure for your system
   # set MPI = /usr/local/intel/impi/3.2.2.006/bin64
   # set MPIRUN = $MPI/mpirun
+  if ( "$ai_pilot" == "Y" ) then
+     if ( "$CMAQ_AI_MODE" == "TRAIN" ) then
+        if ( ! $?CMAQ_AI_DATA_ROOT ) then
+           echo "CMAQ-AI: set CMAQ_AI_DATA_ROOT before TRAIN."
+           exit 2
+        endif
+        if ( ! $?CMAQ_AI_STRIDE ) setenv CMAQ_AI_STRIDE 1000
+        setenv CMAQ_AI_DATA "$CMAQ_AI_DATA_ROOT/$GRID_NAME/$CTM_APPL/$EXECUTION_ID"
+        mkdir -p "$CMAQ_AI_DATA"
+        if ( $status != 0 ) exit 2
+     endif
+     set ai_driver_mode = "$CMAQ_AI_MODE"
+     if ( "$ai_driver_mode" == "BASELINE" ) set ai_driver_mode = ORIGINAL
+     echo "CMAQ-AI mode=$CMAQ_AI_MODE executable=$ai_exec"
+     ( time env CMAQ_AI_MODE="$ai_driver_mode" mpirun -v6 -n $NPROCS "$ai_exec" ) >& buff_${EXECUTION_ID}.txt
+     set ai_run_status = $status
+     cat buff_${EXECUTION_ID}.txt
+     if ( $ai_run_status != 0 ) exit $ai_run_status
+  else
   ( time mpirun -v6 -n $NPROCS $BLD/$EXEC ) |& tee buff_${EXECUTION_ID}.txt
+  endif
 
   #> Harvest Timing Output so that it may be reported below
   set rtarray = "${rtarray} `tail -3 buff_${EXECUTION_ID}.txt | grep -Eo '[+-]?[0-9]+([.][0-9]+)?' | head -1` "
@@ -862,6 +943,10 @@ setenv N_EMIS_GR 30
 
   #> Abort script if abnormal termination
   if ( ! -e $S_CGRID ) then
+     if ( "$ai_pilot" == "Y" ) then
+        echo "CMAQ-AI: CGRID missing; aborting pilot."
+        exit 2
+     endif
     echo ""
     echo "**************************************************************"
     echo "** Runscript Detected an Error: CGRID file was not written. **"

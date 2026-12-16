@@ -75,6 +75,20 @@ while ($n <= 1)
 
          chmod +x run.bcon.csh; ./run.bcon.csh >& log_$cmaq_elist[$n]_${dom}_bcon
 
+         set ai_child_status = $status
+
+         if ( $?CMAQ_AI_MODE ) then
+
+            if ( "$CMAQ_AI_MODE" != "ORIGINAL" && $ai_child_status != 0 ) then
+
+               echo "CMAQ-AI pilot: run.bcon.csh failed, stopping nesting workflow."
+
+               exit $ai_child_status
+
+            endif
+
+         endif
+
          cat run_icon_parent.csh.tmplt | \
             sed -e s/aaaaaaaaaa/regrid/g | \
             sed -e s/bbbbbbbbbb/$cmaq_elist[$n]/g | \
@@ -83,6 +97,20 @@ while ($n <= 1)
             sed -e s/mmmmmmmmmm/${yyyy}${mm}${dd}/g >  run.icon.csh 
 
          chmod +x run.icon.csh; ./run.icon.csh >& log_$cmaq_elist[$n]_${dom}_icon
+
+         set ai_child_status = $status
+
+         if ( $?CMAQ_AI_MODE ) then
+
+            if ( "$CMAQ_AI_MODE" != "ORIGINAL" && $ai_child_status != 0 ) then
+
+               echo "CMAQ-AI pilot: run.icon.csh failed, stopping nesting workflow."
+
+               exit $ai_child_status
+
+            endif
+
+         endif
 
          #11111:
          cat run_cctm.csh.tmplt | \
@@ -97,6 +125,20 @@ while ($n <= 1)
             sed -e s/iiiiiiiiii/$cmaq_elist[$n2]/g>  run.cctm.csh 
 
          chmod +x run.cctm.csh; ./run.cctm.csh >& log_$cmaq_elist[$n]_${dom}_cctm
+
+         set ai_child_status = $status
+
+         if ( $?CMAQ_AI_MODE ) then
+
+            if ( "$CMAQ_AI_MODE" != "ORIGINAL" && $ai_child_status != 0 ) then
+
+               echo "CMAQ-AI pilot: run.cctm.csh failed, stopping nesting workflow."
+
+               exit $ai_child_status
+
+            endif
+
+         endif
           
          rm -f run.bcon.csh
          rm -f run.icon.csh
@@ -146,6 +188,20 @@ while ($n <= 1)
 
                chmod +x run.bcon.csh; ./run.bcon.csh >& log_$cmaq_elist[$n]_${dom}_bcon_day$d
 
+               set ai_child_status = $status
+
+               if ( $?CMAQ_AI_MODE ) then
+
+                  if ( "$CMAQ_AI_MODE" != "ORIGINAL" && $ai_child_status != 0 ) then
+
+                     echo "CMAQ-AI pilot: run.bcon.csh failed, stopping nesting workflow."
+
+                     exit $ai_child_status
+
+                  endif
+
+               endif
+
           
                cat run_icon.csh.tmplt | \
                   sed -e s/aaaaaaaaaa/regrid/g | \
@@ -161,6 +217,20 @@ while ($n <= 1)
                   sed -e s/llllllllll/01/g > run.icon.csh
 
                chmod +x run.icon.csh; ./run.icon.csh >& log_$cmaq_elist[$n]_${dom}_icon_day$d
+
+               set ai_child_status = $status
+
+               if ( $?CMAQ_AI_MODE ) then
+
+                  if ( "$CMAQ_AI_MODE" != "ORIGINAL" && $ai_child_status != 0 ) then
+
+                     echo "CMAQ-AI pilot: run.icon.csh failed, stopping nesting workflow."
+
+                     exit $ai_child_status
+
+                  endif
+
+               endif
 
 
                if ($dom == d02) then
@@ -191,6 +261,20 @@ while ($n <= 1)
                endif
 
                chmod +x run.cctm.csh; ./run.cctm.csh >& log_$cmaq_elist[$n]_${dom}_cctm_day$d
+
+               set ai_child_status = $status
+
+               if ( $?CMAQ_AI_MODE ) then
+
+                  if ( "$CMAQ_AI_MODE" != "ORIGINAL" && $ai_child_status != 0 ) then
+
+                     echo "CMAQ-AI pilot: run.cctm.csh failed, stopping nesting workflow."
+
+                     exit $ai_child_status
+
+                  endif
+
+               endif
 
                rm -f run.bcon.csh
                rm -f run.icon.csh
@@ -228,6 +312,20 @@ while ($n <= 1)
                   sed -e s/llllllllll/00/g > run.bcon.csh
 
                chmod +x run.bcon.csh; ./run.bcon.csh >& log_$cmaq_elist[$n]_${dom}_bcon_day$d
+
+               set ai_child_status = $status
+
+               if ( $?CMAQ_AI_MODE ) then
+
+                  if ( "$CMAQ_AI_MODE" != "ORIGINAL" && $ai_child_status != 0 ) then
+
+                     echo "CMAQ-AI pilot: run.bcon.csh failed, stopping nesting workflow."
+
+                     exit $ai_child_status
+
+                  endif
+
+               endif
 
 
                if ($dom == d02) then
@@ -285,6 +383,20 @@ while ($n <= 1)
                endif
 
                chmod +x run.cctm.csh; ./run.cctm.csh >& log_$cmaq_elist[$n]_${dom}_cctm_day$d
+
+               set ai_child_status = $status
+
+               if ( $?CMAQ_AI_MODE ) then
+
+                  if ( "$CMAQ_AI_MODE" != "ORIGINAL" && $ai_child_status != 0 ) then
+
+                     echo "CMAQ-AI pilot: run.cctm.csh failed, stopping nesting workflow."
+
+                     exit $ai_child_status
+
+                  endif
+
+               endif
                rm -f run.bcon.csh
                rm -f run.cctm.csh
             endif

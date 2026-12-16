@@ -1,11 +1,23 @@
-#!/bin/sh
+#!/bin/bash
 #PBS -lwalltime=240:00:00
 #PBS -lselect=2:ncpus=64:mpiprocs=64:mem=500gb
 
+# CMAQ_AI_EPISODE_ENV
 source /etc/profile.d/modules.sh
 module load netCDF/4.9.2-iimpi-2023a
 module load netCDF-Fortran/4.6.1-iimpi-2023a
 
-cd /gpfs/shared/nosha/defra/cmaq/v5.4_aaaaaaaaaa.bbbbbbbbbb
-
-./superrun.csh
+# Set CMAQ_AI_WORK_ROOT to an isolated, rendered episode copy for concurrent jobs.
+export CMAQ_AI_ROOT=/gpfs/shared/nosha/defra/cmaq_ai/v5.4.tmplt_mpi2019.8.254_amd
+# All pilot modes, including BASELINE and TRAIN, need OpenBLAS.
+case "${CMAQ_AI_MODE:-ORIGINAL}" in
+    BASELINE|TRAIN|SHADOW|AI)
+        source "$CMAQ_AI_ROOT/CMAQ_AI/scripts/hx1_env.sh" runtime || exit 2
+        ;;
+esac
+cd "${CMAQ_AI_WORK_ROOT:-$CMAQ_AI_ROOT}" || exit 2
+# Scheduler spool paths and PBS_O_WORKDIR are not episode directories.
+# The generated PBS file sets CMAQ_AI_WORK_ROOT explicitly.
+command -v datecalc >/dev/null || { echo "datecalc is missing from PATH" >&2; exit 2; }
+command -v gdate2jdate.ud >/dev/null || { echo "gdate2jdate.ud is missing from PATH" >&2; exit 2; }
+exec ./superrun.csh
