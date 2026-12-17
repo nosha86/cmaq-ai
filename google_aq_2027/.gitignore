@@ -1,0 +1,16 @@
+# Never version credentials, station metadata, or Google data.
+.env
+.env.*
+*.key
+*.sqlite*
+state/
+archive/
+pilot/
+output/
+logs/
+__pycache__/
+*.pyc
+*.tmp
+*.csv
+*.csv.gz
+*.json.gz
